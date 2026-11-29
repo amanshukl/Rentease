@@ -130,7 +130,7 @@ export async function PATCH(
       .populate('user', 'name email')
       .lean();
 
-    return NextResponse.json(updatedTicket);
+    return NextResponse.json({ ticket: updatedTicket });
   } catch (error: any) {
     console.error('Ticket update error:', error);
     return NextResponse.json(

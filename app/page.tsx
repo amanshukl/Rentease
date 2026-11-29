@@ -21,6 +21,10 @@ import {
 } from 'lucide-react';
 import ProductCard from '@/components/ProductCard';
 import { MOCK_PRODUCTS, TESTIMONIALS } from '@/lib/mockData';
+import dbConnect from '@/lib/db';
+import Product from '@/models/Product';
+
+export const dynamic = 'force-dynamic';
 
 // ── Static data ───────────────────────────────────────────────────────────────
 
@@ -78,7 +82,7 @@ const categories = [
     name: 'ACs',
     icon: AirVent,
     href: '/products?category=appliance&subcategory=AC',
-    image: 'https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=600&q=80',
+    image: '/images/products/split-ac.jpg',
     color: 'from-teal-600/80 to-teal-900/80',
   },
 ];
@@ -107,7 +111,7 @@ const benefits = [
     icon: CalendarRange,
     title: 'Flexible Tenure',
     description: 'Choose from 3, 6, or 12-month plans. Extend or switch anytime with ease.',
-    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80',
+    image: '/images/products/flexible-tenure.jpg',
   },
   {
     icon: RotateCcw,
@@ -128,15 +132,12 @@ const stats = [
 
 async function getFeaturedProducts() {
   try {
-    const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
-    const res = await fetch(`${baseUrl}/api/products?limit=8`, { cache: 'no-store' });
-    if (!res.ok) throw new Error('API unavailable');
-    const data = await res.json();
-    if (data.products?.length) return data.products;
+    await dbConnect();
+    const products = await Product.find({ isActive: true }).limit(8).lean();
+    if (products.length) return JSON.parse(JSON.stringify(products));
   } catch {
-    // ignore – fall through
+    // ignore – fall through to mock fallback
   }
-  // Local mock fallback
   return MOCK_PRODUCTS.slice(0, 8);
 }
 

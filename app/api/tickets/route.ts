@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
       .sort({ createdAt: -1 })
       .lean();
 
-    return NextResponse.json(tickets);
+    return NextResponse.json({ tickets });
   } catch (error: any) {
     console.error('Tickets fetch error:', error);
     return NextResponse.json(

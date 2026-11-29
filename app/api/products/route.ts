@@ -22,14 +22,16 @@ export async function GET(request: NextRequest) {
     try {
       await dbConnect();
 
+      const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const filter: Record<string, unknown> = { isActive: true };
       if (category) filter.category = category;
       if (subcategory) {
-        filter.subcategory = { $regex: new RegExp(subcategory.replace('-', ' '), 'i') };
+        const sub = escapeRegex(subcategory.replace(/-/g, ' ').trim());
+        filter.subcategory = { $regex: new RegExp(`^${sub}$`, 'i') };
       }
       if (condition) filter.condition = condition;
       if (search) filter.$text = { $search: search };
-      if (city) filter.city = { $regex: new RegExp(`^${city}$`, 'i') };
+      if (city) filter.city = { $regex: new RegExp(`^${escapeRegex(city.trim())}$`, 'i') };
       if (minPrice || maxPrice) {
         filter.monthlyRent = {} as Record<string, number>;
         if (minPrice) (filter.monthlyRent as Record<string, number>).$gte = parseFloat(minPrice);
@@ -68,7 +70,7 @@ export async function GET(request: NextRequest) {
       let results = [...MOCK_PRODUCTS];
       if (category) results = results.filter((p) => p.category === category);
       if (subcategory) {
-        const normalizedSub = subcategory.replace('-', ' ').toLowerCase();
+        const normalizedSub = subcategory.replace(/-/g, ' ').trim().toLowerCase();
         results = results.filter((p) => p.subcategory.toLowerCase() === normalizedSub);
       }
       if (condition) results = results.filter((p) => p.condition === condition);

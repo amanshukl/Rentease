@@ -86,20 +86,20 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="mailto:support@rentease.in"
+                  href="mailto:amanshuk916@gmail.com"
                   className="flex items-center gap-3 text-sm text-gray-400 hover:text-primary-400 transition-colors"
                 >
                   <Mail className="w-4 h-4 flex-shrink-0 text-primary-400" />
-                  support@rentease.in
+                  amanshuk916@gmail.com
                 </a>
               </li>
               <li>
                 <a
-                  href="tel:+911234567890"
+                  href="tel:+918948661130"
                   className="flex items-center gap-3 text-sm text-gray-400 hover:text-primary-400 transition-colors"
                 >
                   <Phone className="w-4 h-4 flex-shrink-0 text-primary-400" />
-                  +91 12345 67890
+                  +91 89486 61130
                 </a>
               </li>
             </ul>

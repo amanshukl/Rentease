@@ -370,7 +370,6 @@ async function seed() {
           'https://images.unsplash.com/photo-1540518614846-7eded433c457?w=800&q=80',
           'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=800&q=80',
           'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=800&q=80',
-          'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800&q=80',
         ],
         '3-Seater Fabric Sofa': [
           'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&q=80',
@@ -381,8 +380,7 @@ async function seed() {
         '4-Seater Dining Table Set': [
           'https://images.unsplash.com/photo-1577140917170-285929fb55b7?w=800&q=80',
           'https://images.unsplash.com/photo-1565538810643-b5bdb714032a?w=800&q=80',
-          'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&q=80',
-          'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800&q=80',
+          'https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=800&q=80',
         ],
         'Ergonomic Study Desk': [
           'https://images.unsplash.com/photo-1593642632559-0c6d3fc62b89?w=800&q=80',
@@ -392,75 +390,53 @@ async function seed() {
         ],
         'Ergonomic Office Chair': [
           'https://images.unsplash.com/photo-1541558869434-2840d308329a?w=800&q=80',
-          'https://images.unsplash.com/photo-1593642632559-0c6d3fc62b89?w=800&q=80',
-          'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&q=80',
           'https://images.unsplash.com/photo-1580480055273-228ff5388ef8?w=800&q=80',
+          'https://images.unsplash.com/photo-1593642632559-0c6d3fc62b89?w=800&q=80',
         ],
         '5-Tier Bookshelf': [
-          'https://images.unsplash.com/photo-1580237541049-2d715a09486e?w=800&q=80',
-          'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&q=80',
+          '/images/products/bookshelf.jpg',
           'https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=800&q=80',
-          'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&q=80',
+          'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?w=800&q=80',
         ],
         '3-Door Wardrobe with Mirror': [
-          'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&q=80',
+          '/images/products/wardrobe.jpg',
           'https://images.unsplash.com/photo-1540518614846-7eded433c457?w=800&q=80',
           'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=800&q=80',
-          'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800&q=80',
         ],
         'Single Bed with Mattress': [
           'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=800&q=80',
           'https://images.unsplash.com/photo-1540518614846-7eded433c457?w=800&q=80',
           'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=800&q=80',
-          'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800&q=80',
         ],
         'Samsung 253L Frost-Free Refrigerator': [
           'https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?w=800&q=80',
-          'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800&q=80',
           'https://images.unsplash.com/photo-1565538810643-b5bdb714032a?w=800&q=80',
-          'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&q=80',
         ],
         'LG 7kg Fully Automatic Washing Machine': [
           'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?w=800&q=80',
-          'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&q=80',
-          'https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?w=800&q=80',
-          'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800&q=80',
+          'https://images.unsplash.com/photo-1565538810643-b5bdb714032a?w=800&q=80',
         ],
         'Mi 43-inch Smart TV 4A': [
           'https://images.unsplash.com/photo-1593784991095-a205069470b6?w=800&q=80',
           'https://images.unsplash.com/photo-1522869635100-9f4c5e86aa37?w=800&q=80',
-          'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&q=80',
-          'https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?w=800&q=80',
         ],
         'Voltas 1.5 Ton 3-Star Split AC': [
-          'https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=800&q=80',
-          'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&q=80',
-          'https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?w=800&q=80',
-          'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800&q=80',
+          '/images/products/split-ac.jpg',
         ],
         'Samsung 28L Convection Microwave': [
           'https://images.unsplash.com/photo-1574269909862-7e1d70bb8078?w=800&q=80',
-          'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&q=80',
-          'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800&q=80',
-          'https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?w=800&q=80',
+          'https://images.unsplash.com/photo-1565538810643-b5bdb714032a?w=800&q=80',
         ],
         'Kent Grand RO Water Purifier': [
-          'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&q=80',
-          'https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?w=800&q=80',
-          'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800&q=80',
+          '/images/products/water-purifier.jpg',
           'https://images.unsplash.com/photo-1565538810643-b5bdb714032a?w=800&q=80',
         ],
         'Havells Instanio 3L Instant Geyser': [
-          'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800&q=80',
-          'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&q=80',
-          'https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?w=800&q=80',
-          'https://images.unsplash.com/photo-1565538810643-b5bdb714032a?w=800&q=80',
+          '/images/products/geyser.jpg',
         ],
         'Whirlpool 190L Single-Door Refrigerator': [
           'https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?w=800&q=80',
-          'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&q=80',
           'https://images.unsplash.com/photo-1565538810643-b5bdb714032a?w=800&q=80',
-          'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800&q=80',
         ],
       };
       return {

@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
       .sort({ createdAt: -1 })
       .lean();
 
-    return NextResponse.json(products);
+    return NextResponse.json({ products });
   } catch (error: any) {
     console.error('Admin products fetch error:', error);
     return NextResponse.json(
