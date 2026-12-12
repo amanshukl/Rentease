@@ -368,53 +368,40 @@ async function seed() {
       const imageMap: Record<string, string[]> = {
         'King Size Bed with Mattress': [
           'https://images.unsplash.com/photo-1540518614846-7eded433c457?w=800&q=80',
-          'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=800&q=80',
           'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=800&q=80',
         ],
         '3-Seater Fabric Sofa': [
           'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&q=80',
-          'https://images.unsplash.com/photo-1491926626787-62db157af940?w=800&q=80',
-          'https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?w=800&q=80',
           'https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?w=800&q=80',
+          'https://images.unsplash.com/photo-1491926626787-62db157af940?w=800&q=80',
         ],
         '4-Seater Dining Table Set': [
           'https://images.unsplash.com/photo-1577140917170-285929fb55b7?w=800&q=80',
-          'https://images.unsplash.com/photo-1565538810643-b5bdb714032a?w=800&q=80',
-          'https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=800&q=80',
         ],
         'Ergonomic Study Desk': [
-          'https://images.unsplash.com/photo-1593642632559-0c6d3fc62b89?w=800&q=80',
-          'https://images.unsplash.com/photo-1587614382346-4ec70e388b28?w=800&q=80',
-          'https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=800&q=80',
           'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?w=800&q=80',
+          'https://images.unsplash.com/photo-1593642632559-0c6d3fc62b89?w=800&q=80',
         ],
         'Ergonomic Office Chair': [
-          'https://images.unsplash.com/photo-1541558869434-2840d308329a?w=800&q=80',
+          '/images/products/ergonomic-office-chair.jpg',
           'https://images.unsplash.com/photo-1580480055273-228ff5388ef8?w=800&q=80',
-          'https://images.unsplash.com/photo-1593642632559-0c6d3fc62b89?w=800&q=80',
+          'https://images.unsplash.com/photo-1541558869434-2840d308329a?w=800&q=80',
         ],
         '5-Tier Bookshelf': [
           '/images/products/bookshelf.jpg',
-          'https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=800&q=80',
-          'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?w=800&q=80',
         ],
         '3-Door Wardrobe with Mirror': [
           '/images/products/wardrobe.jpg',
-          'https://images.unsplash.com/photo-1540518614846-7eded433c457?w=800&q=80',
-          'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=800&q=80',
         ],
         'Single Bed with Mattress': [
           'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=800&q=80',
           'https://images.unsplash.com/photo-1540518614846-7eded433c457?w=800&q=80',
-          'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=800&q=80',
         ],
         'Samsung 253L Frost-Free Refrigerator': [
-          'https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?w=800&q=80',
-          'https://images.unsplash.com/photo-1565538810643-b5bdb714032a?w=800&q=80',
+          '/images/products/double-door-fridge.jpg',
         ],
         'LG 7kg Fully Automatic Washing Machine': [
           'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?w=800&q=80',
-          'https://images.unsplash.com/photo-1565538810643-b5bdb714032a?w=800&q=80',
         ],
         'Mi 43-inch Smart TV 4A': [
           'https://images.unsplash.com/photo-1593784991095-a205069470b6?w=800&q=80',
@@ -424,19 +411,16 @@ async function seed() {
           '/images/products/split-ac.jpg',
         ],
         'Samsung 28L Convection Microwave': [
-          'https://images.unsplash.com/photo-1574269909862-7e1d70bb8078?w=800&q=80',
-          'https://images.unsplash.com/photo-1565538810643-b5bdb714032a?w=800&q=80',
+          '/images/products/convection-microwave.jpg',
         ],
         'Kent Grand RO Water Purifier': [
           '/images/products/water-purifier.jpg',
-          'https://images.unsplash.com/photo-1565538810643-b5bdb714032a?w=800&q=80',
         ],
         'Havells Instanio 3L Instant Geyser': [
           '/images/products/geyser.jpg',
         ],
         'Whirlpool 190L Single-Door Refrigerator': [
-          'https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?w=800&q=80',
-          'https://images.unsplash.com/photo-1565538810643-b5bdb714032a?w=800&q=80',
+          '/images/products/single-door-fridge.jpg',
         ],
       };
       return {

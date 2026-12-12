@@ -1,131 +1,137 @@
+import Image from 'next/image';
 import Link from 'next/link';
-import {
-  Truck,
-  ShieldCheck,
-  CalendarRange,
-  ArrowRight,
-  Package,
-  Users,
-  Star,
-} from 'lucide-react';
+import { ArrowRight, CheckCircle2, Sparkles, Layers } from 'lucide-react';
 
-const benefits = [
-  {
-    icon: ShieldCheck,
-    title: 'No Large Deposits',
-    description: 'Minimal security deposit to get started',
-  },
-  {
-    icon: Truck,
-    title: 'Free Delivery',
-    description: 'Free doorstep delivery & installation',
-  },
-  {
-    icon: CalendarRange,
-    title: 'Flexible Tenure',
-    description: 'Choose 3, 6, or 12 month plans',
-  },
-];
+interface HeroHotspot {
+  id: string;
+  label: string;
+  price: string;
+  href: string;
+  positionClass: string;
+}
 
-const stats = [
-  { icon: Package, value: '500+', label: 'Products' },
-  { icon: Users, value: '10K+', label: 'Happy Customers' },
-  { icon: Star, value: '4.8', label: 'Avg Rating' },
+const TRUST_BADGES = [
+  'Free Delivery & Setup',
+  'Free Maintenance',
+  'Flexible Plans',
+  'Easy Returns',
+] as const;
+
+const HOTSPOTS: HeroHotspot[] = [
+  {
+    id: 'sofa',
+    label: '3-Seater Sofa',
+    price: '₹799/mo',
+    href: '/products?category=furniture&subcategory=Sofa',
+    positionClass: 'bottom-6 left-4 sm:bottom-8 sm:left-6',
+  },
+  {
+    id: 'tv',
+    label: 'Smart TV',
+    price: '₹699/mo',
+    href: '/products?category=appliance&subcategory=TV',
+    positionClass: 'top-6 right-4 sm:top-8 sm:right-6',
+  },
+  {
+    id: 'table',
+    label: 'Center Table',
+    price: '₹399/mo',
+    href: '/products?category=furniture&subcategory=Table',
+    positionClass: 'bottom-24 right-4 sm:bottom-28 sm:right-6',
+  },
 ];
 
 export default function HeroSection() {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-primary-600 via-primary-700 to-indigo-800">
-      {/* Decorative blobs */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-96 h-96 bg-primary-500/30 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary-400/10 rounded-full blur-3xl" />
-      </div>
+    <section className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-accent-50/50 border-b border-gray-100">
+      {/* Subtle decorative background accents */}
+      <div className="pointer-events-none absolute -top-32 -left-32 w-96 h-96 rounded-full bg-primary-100/50 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-accent-100/50 blur-3xl" />
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-36">
-        <div className="text-center max-w-3xl mx-auto">
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-white/10 backdrop-blur-sm rounded-full text-sm text-white/90 mb-6 border border-white/10">
-            <Truck className="w-4 h-4" />
-            Free delivery on all orders
-          </div>
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+          {/* Left Column (60% -> 7/12 cols) */}
+          <div className="lg:col-span-7">
+            {/* Promotional Offer Pill */}
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent-50 border border-accent-200 text-accent-800 text-xs sm:text-sm font-semibold mb-6 shadow-sm">
+              <Sparkles className="w-4 h-4 text-accent-600 shrink-0" />
+              <span>🎉 Get 15% OFF on 12-month plans – Use Code: SMART15</span>
+            </div>
 
-          {/* Headline */}
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-tight tracking-tight">
-            Rent Premium{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-200 to-emerald-200">
-              Furniture & Appliances
-            </span>
-          </h1>
+            {/* Main Headline */}
+            <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-gray-900 leading-[1.12] tracking-tight">
+              Rent Premium{' '}
+              <span className="text-gradient">Furniture &amp; Appliances</span>{' '}
+              the Smart Way
+            </h1>
 
-          {/* Sub-text */}
-          <p className="mt-6 text-lg sm:text-xl text-blue-100/80 leading-relaxed max-w-2xl mx-auto">
-            Transform your living space without the commitment of buying.
-            High-quality furniture and appliances delivered to your doorstep.
-          </p>
+            {/* Subheadline */}
+            <p className="mt-5 text-base sm:text-lg text-gray-600 leading-relaxed max-w-2xl">
+              Why buy when you can rent? Get top-brand furniture and home appliances delivered to
+              your doorstep at a fraction of the cost. Plans start from just 3 months.
+            </p>
 
-          {/* CTA Buttons */}
-          <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              href="/products"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 text-base font-semibold bg-white text-primary-700 rounded-xl hover:bg-blue-50 transition-all duration-200 shadow-lg hover:shadow-xl"
-            >
-              Browse Catalog
-              <ArrowRight className="w-5 h-5" />
-            </Link>
-            <Link
-              href="#how-it-works"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 text-base font-semibold text-white border-2 border-white/25 rounded-xl hover:bg-white/10 transition-all duration-200"
-            >
-              How it Works
-            </Link>
-          </div>
-        </div>
+            {/* Trust Badges */}
+            <div className="mt-6 grid grid-cols-2 sm:flex sm:flex-wrap gap-3 sm:gap-5 text-sm text-gray-700">
+              {TRUST_BADGES.map((perk) => (
+                <span key={perk} className="inline-flex items-center gap-1.5 font-medium">
+                  <CheckCircle2 className="w-4 h-4 text-accent-600 shrink-0" />
+                  {perk}
+                </span>
+              ))}
+            </div>
 
-        {/* Benefits */}
-        <div className="mt-16 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
-          {benefits.map((benefit) => {
-            const Icon = benefit.icon;
-            return (
-              <div
-                key={benefit.title}
-                className="flex items-center gap-3 px-5 py-4 bg-white/10 backdrop-blur-sm rounded-xl border border-white/10"
+            {/* CTAs */}
+            <div className="mt-8 flex flex-col sm:flex-row gap-3.5">
+              <Link
+                href="/products"
+                className="btn-primary text-base px-7 py-3.5 gap-2"
               >
-                <div className="p-2 bg-white/15 rounded-lg flex-shrink-0">
-                  <Icon className="w-5 h-5 text-white" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-white">
-                    {benefit.title}
-                  </p>
-                  <p className="text-xs text-blue-200/70">
-                    {benefit.description}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                Explore Catalog
+                <ArrowRight className="w-5 h-5" />
+              </Link>
+              <Link
+                href="/packages"
+                className="btn-secondary text-base px-7 py-3.5 gap-2"
+              >
+                <Layers className="w-5 h-5" />
+                View Room Packages
+              </Link>
+            </div>
+          </div>
 
-        {/* Stats */}
-        <div className="mt-16 flex items-center justify-center gap-8 sm:gap-16">
-          {stats.map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <div key={stat.label} className="text-center">
-                <div className="flex items-center justify-center gap-2 mb-1">
-                  <Icon className="w-5 h-5 text-blue-200" />
-                  <span className="text-2xl sm:text-3xl font-extrabold text-white">
-                    {stat.value}
+          {/* Right Column (40% -> 5/12 cols) */}
+          <div className="lg:col-span-5">
+            <div className="relative aspect-[4/3] lg:aspect-[5/6] rounded-3xl overflow-hidden shadow-2xl border border-white/80 bg-gray-100">
+              <Image
+                src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=1200&q=85"
+                alt="Bright modern furnished living room with sofa and decor"
+                fill
+                priority
+                className="object-cover"
+                sizes="(max-width: 1024px) 100vw, 42vw"
+              />
+
+              {/* Floating Glassmorphism Price-Tag Hotspots */}
+              {HOTSPOTS.map((spot) => (
+                <Link
+                  key={spot.id}
+                  href={spot.href}
+                  className={`absolute ${spot.positionClass} group flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-white/85 backdrop-blur-md border border-white shadow-lg hover:bg-white hover:scale-105 transition-all duration-200`}
+                >
+                  <span className="relative flex h-2.5 w-2.5 shrink-0">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary-600" />
                   </span>
-                </div>
-                <p className="text-xs sm:text-sm text-blue-200/70">
-                  {stat.label}
-                </p>
-              </div>
-            );
-          })}
+                  <span className="text-xs font-semibold text-gray-900 whitespace-nowrap">
+                    {spot.label}{' '}
+                    <span className="text-gray-400 font-normal">•</span>{' '}
+                    <span className="text-primary-600 font-bold">{spot.price}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </section>

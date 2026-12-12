@@ -16,25 +16,25 @@ import toast from 'react-hot-toast';
 import ProductCard from '@/components/ProductCard';
 import { cn } from '@/lib/utils';
 
-const categories = [
+const CATEGORIES = [
   { label: 'All', value: '' },
   { label: 'Furniture', value: 'furniture' },
   { label: 'Appliances', value: 'appliance' },
 ];
 
-const subcategories: Record<string, string[]> = {
+const SUBCATEGORIES: Record<string, string[]> = {
   furniture: ['bed', 'sofa', 'table', 'chair', 'wardrobe', 'bookshelf', 'desk'],
   appliance: ['refrigerator', 'washing-machine', 'tv', 'ac', 'microwave', 'geyser', 'water-purifier'],
 };
 
-const conditions = [
+const CONDITIONS = [
   { label: 'All', value: '' },
   { label: 'Brand New', value: 'new' },
   { label: 'Like New', value: 'like-new' },
   { label: 'Good', value: 'good' },
 ];
 
-const cities = [
+const CITIES = [
   { label: 'All Cities', value: '' },
   { label: 'Bangalore', value: 'Bangalore' },
   { label: 'Mumbai', value: 'Mumbai' },
@@ -44,7 +44,7 @@ const cities = [
   { label: 'Chennai', value: 'Chennai' },
 ];
 
-const sortOptions = [
+const SORT_OPTIONS = [
   { label: 'Relevance', value: '' },
   { label: 'Price: Low to High', value: 'price_asc' },
   { label: 'Price: High to Low', value: 'price_desc' },
@@ -62,28 +62,216 @@ interface Product {
   images: string[];
   brand?: string;
   city?: string;
+  deliveryTime?: string;
   condition: 'new' | 'like-new' | 'good';
   availableStock: number;
+}
+
+function normalizeCategory(raw: string | null): string {
+  const val = (raw || '').trim().toLowerCase();
+  if (val === 'appliances') return 'appliance';
+  if (val === 'furnitures') return 'furniture';
+  return val;
+}
+
+function normalizeSubcategorySlug(raw: string | null): string {
+  return (raw || '').trim().toLowerCase().replace(/\s+/g, '-');
+}
+
+interface FilterSidebarProps {
+  category: string;
+  subcategory: string;
+  condition: string;
+  city: string;
+  hasActiveFilters: boolean;
+  availableSubcategories: string[];
+  onUpdateFilters: (updates: Record<string, string>) => void;
+  onClearFilters: () => void;
+}
+
+function FilterSidebar({
+  category,
+  subcategory,
+  condition,
+  city,
+  hasActiveFilters,
+  availableSubcategories,
+  onUpdateFilters,
+  onClearFilters,
+}: FilterSidebarProps) {
+  const normalizedSub = normalizeSubcategorySlug(subcategory);
+
+  return (
+    <div className="space-y-6">
+      {/* Category */}
+      <div>
+        <h3 className="text-sm font-semibold text-gray-900 mb-3 uppercase tracking-wider">
+          Category
+        </h3>
+        <div className="space-y-2">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat.value}
+              type="button"
+              onClick={() => onUpdateFilters({ category: cat.value, subcategory: '' })}
+              className={cn(
+                'block w-full text-left px-3 py-2 rounded-lg text-sm transition-colors',
+                category === cat.value
+                  ? 'bg-primary-50 text-primary-700 font-medium'
+                  : 'text-gray-600 hover:bg-gray-50'
+              )}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Subcategory */}
+      {availableSubcategories.length > 0 && (
+        <div>
+          <h3 className="text-sm font-semibold text-gray-900 mb-3 uppercase tracking-wider">
+            Type
+          </h3>
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => onUpdateFilters({ subcategory: '' })}
+              className={cn(
+                'block w-full text-left px-3 py-2 rounded-lg text-sm transition-colors',
+                !normalizedSub
+                  ? 'bg-primary-50 text-primary-700 font-medium'
+                  : 'text-gray-600 hover:bg-gray-50'
+              )}
+            >
+              All Types
+            </button>
+            {availableSubcategories.map((sub) => (
+              <button
+                key={sub}
+                type="button"
+                onClick={() => onUpdateFilters({ subcategory: sub })}
+                className={cn(
+                  'block w-full text-left px-3 py-2 rounded-lg text-sm transition-colors capitalize',
+                  normalizedSub === sub
+                    ? 'bg-primary-50 text-primary-700 font-medium'
+                    : 'text-gray-600 hover:bg-gray-50'
+                )}
+              >
+                {sub.replace('-', ' ')}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Condition */}
+      <div>
+        <h3 className="text-sm font-semibold text-gray-900 mb-3 uppercase tracking-wider">
+          Condition
+        </h3>
+        <div className="space-y-2">
+          {CONDITIONS.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              onClick={() => onUpdateFilters({ condition: c.value })}
+              className={cn(
+                'block w-full text-left px-3 py-2 rounded-lg text-sm transition-colors',
+                condition === c.value
+                  ? 'bg-primary-50 text-primary-700 font-medium'
+                  : 'text-gray-600 hover:bg-gray-50'
+              )}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Service City */}
+      <div>
+        <h3 className="text-sm font-semibold text-gray-900 mb-3 uppercase tracking-wider flex items-center gap-1.5">
+          <MapPin className="w-3.5 h-3.5 text-primary-600" />
+          Service City
+        </h3>
+        <div className="space-y-1.5">
+          {CITIES.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              onClick={() => onUpdateFilters({ city: c.value })}
+              className={cn(
+                'block w-full text-left px-3 py-2 rounded-lg text-sm transition-colors',
+                city.toLowerCase() === c.value.toLowerCase()
+                  ? 'bg-primary-50 text-primary-700 font-medium'
+                  : 'text-gray-600 hover:bg-gray-50'
+              )}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {hasActiveFilters && (
+        <button
+          type="button"
+          onClick={onClearFilters}
+          className="w-full btn-ghost text-red-600 hover:bg-red-50"
+        >
+          <X className="w-4 h-4 mr-2" />
+          Clear All Filters
+        </button>
+      )}
+    </div>
+  );
 }
 
 function ProductsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  // Derive active filter state directly from URL searchParams (single source of truth)
+  const search = searchParams.get('search') || '';
+  const category = normalizeCategory(searchParams.get('category'));
+  const subcategory = searchParams.get('subcategory') || '';
+  const condition = searchParams.get('condition') || '';
+  const city = searchParams.get('city') || '';
+  const sort = searchParams.get('sort') || '';
+  const rawPage = parseInt(searchParams.get('page') || '1', 10);
+  const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+
+  const [searchInput, setSearchInput] = useState(search);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  // Filter state
-  const [search, setSearch] = useState(searchParams.get('search') || '');
-  const [category, setCategory] = useState(searchParams.get('category') || '');
-  const [subcategory, setSubcategory] = useState(searchParams.get('subcategory') || '');
-  const [condition, setCondition] = useState(searchParams.get('condition') || '');
-  const [city, setCity] = useState(searchParams.get('city') || '');
-  const [sort, setSort] = useState(searchParams.get('sort') || '');
-  const [page, setPage] = useState(Number(searchParams.get('page')) || 1);
+  // Sync controlled search input when URL changes via Navbar search/links
+  useEffect(() => {
+    setSearchInput(search);
+  }, [search]);
+
+  const updateFilters = useCallback(
+    (updates: Record<string, string>) => {
+      const params = new URLSearchParams(searchParams.toString());
+      Object.entries(updates).forEach(([key, value]) => {
+        if (value) {
+          params.set(key, value);
+        } else {
+          params.delete(key);
+        }
+      });
+      if (!('page' in updates)) {
+        params.delete('page');
+      }
+      const queryStr = params.toString();
+      router.replace(queryStr ? `/products?${queryStr}` : '/products', { scroll: false });
+    },
+    [router, searchParams]
+  );
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);
@@ -117,164 +305,42 @@ function ProductsContent() {
     fetchProducts();
   }, [fetchProducts]);
 
-  // Update URL on filter change
-  useEffect(() => {
-    const params = new URLSearchParams();
-    if (search) params.set('search', search);
-    if (category) params.set('category', category);
-    if (subcategory) params.set('subcategory', subcategory);
-    if (condition) params.set('condition', condition);
-    if (city) params.set('city', city);
-    if (sort) params.set('sort', sort);
-    if (page > 1) params.set('page', String(page));
-    router.replace(`/products?${params.toString()}`, { scroll: false });
-  }, [search, category, subcategory, condition, city, sort, page, router]);
-
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    setPage(1);
+    updateFilters({ search: searchInput.trim() });
   };
 
   const clearFilters = () => {
-    setSearch('');
-    setCategory('');
-    setSubcategory('');
-    setCondition('');
-    setCity('');
-    setSort('');
-    setPage(1);
+    setSearchInput('');
+    router.replace('/products', { scroll: false });
   };
 
-  const hasActiveFilters = search || category || subcategory || condition || city || sort;
+  const hasActiveFilters = Boolean(search || category || subcategory || condition || city || sort);
 
-  const availableSubcategories = category ? subcategories[category] || [] : [
-    ...subcategories.furniture,
-    ...subcategories.appliance,
-  ];
+  const availableSubcategories = category
+    ? SUBCATEGORIES[category] || []
+    : [...SUBCATEGORIES.furniture, ...SUBCATEGORIES.appliance];
 
-  const FilterSidebar = () => (
-    <div className="space-y-6">
-      {/* Category */}
-      <div>
-        <h3 className="text-sm font-semibold text-gray-900 mb-3 uppercase tracking-wider">Category</h3>
-        <div className="space-y-2">
-          {categories.map((cat) => (
-            <button
-              key={cat.value}
-              onClick={() => {
-                setCategory(cat.value);
-                setSubcategory('');
-                setPage(1);
-              }}
-              className={cn(
-                'block w-full text-left px-3 py-2 rounded-lg text-sm transition-colors',
-                category === cat.value
-                  ? 'bg-primary-50 text-primary-700 font-medium'
-                  : 'text-gray-600 hover:bg-gray-50'
-              )}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Subcategory */}
-      {availableSubcategories.length > 0 && (
-        <div>
-          <h3 className="text-sm font-semibold text-gray-900 mb-3 uppercase tracking-wider">Type</h3>
-          <div className="space-y-2">
-            <button
-              onClick={() => { setSubcategory(''); setPage(1); }}
-              className={cn(
-                'block w-full text-left px-3 py-2 rounded-lg text-sm transition-colors',
-                !subcategory ? 'bg-primary-50 text-primary-700 font-medium' : 'text-gray-600 hover:bg-gray-50'
-              )}
-            >
-              All Types
-            </button>
-            {availableSubcategories.map((sub) => (
-              <button
-                key={sub}
-                onClick={() => { setSubcategory(sub); setPage(1); }}
-                className={cn(
-                  'block w-full text-left px-3 py-2 rounded-lg text-sm transition-colors capitalize',
-                  subcategory === sub
-                    ? 'bg-primary-50 text-primary-700 font-medium'
-                    : 'text-gray-600 hover:bg-gray-50'
-                )}
-              >
-                {sub.replace('-', ' ')}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Condition */}
-      <div>
-        <h3 className="text-sm font-semibold text-gray-900 mb-3 uppercase tracking-wider">Condition</h3>
-        <div className="space-y-2">
-          {conditions.map((c) => (
-            <button
-              key={c.value}
-              onClick={() => { setCondition(c.value); setPage(1); }}
-              className={cn(
-                'block w-full text-left px-3 py-2 rounded-lg text-sm transition-colors',
-                condition === c.value
-                  ? 'bg-primary-50 text-primary-700 font-medium'
-                  : 'text-gray-600 hover:bg-gray-50'
-              )}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Service City */}
-      <div>
-        <h3 className="text-sm font-semibold text-gray-900 mb-3 uppercase tracking-wider flex items-center gap-1.5">
-          <MapPin className="w-3.5 h-3.5 text-primary-600" />
-          Service City
-        </h3>
-        <div className="space-y-1.5">
-          {cities.map((c) => (
-            <button
-              key={c.value}
-              onClick={() => { setCity(c.value); setPage(1); }}
-              className={cn(
-                'block w-full text-left px-3 py-2 rounded-lg text-sm transition-colors',
-                city === c.value
-                  ? 'bg-primary-50 text-primary-700 font-medium'
-                  : 'text-gray-600 hover:bg-gray-50'
-              )}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {hasActiveFilters && (
-        <button
-          onClick={clearFilters}
-          className="w-full btn-ghost text-red-600 hover:bg-red-50"
-        >
-          <X className="w-4 h-4 mr-2" />
-          Clear All Filters
-        </button>
-      )}
-    </div>
-  );
+  const pageTitle =
+    category === 'furniture'
+      ? 'Furniture Catalog'
+      : category === 'appliance'
+      ? 'Appliances Catalog'
+      : 'Our Products';
 
   return (
     <main className="min-h-screen bg-gray-50">
       {/* Header */}
       <div className="bg-white border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <h1 className="section-title">Our Products</h1>
-          <p className="section-subtitle">Browse our collection of premium rental furniture & appliances</p>
+          <h1 className="section-title">{pageTitle}</h1>
+          <p className="section-subtitle">
+            {category === 'appliance'
+              ? 'Rent top-brand refrigerators, washing machines, TVs, ACs, and kitchen appliances'
+              : category === 'furniture'
+              ? 'Rent beds, sofas, dining sets, ergonomic chairs, and study desks'
+              : 'Browse our collection of premium rental furniture & appliances'}
+          </p>
 
           {/* Search Bar */}
           <form onSubmit={handleSearch} className="mt-6 flex gap-3">
@@ -283,24 +349,27 @@ function ProductsContent() {
               <input
                 type="text"
                 placeholder="Search products..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
                 className="input-field pl-12"
               />
             </div>
             <select
               value={sort}
-              onChange={(e) => { setSort(e.target.value); setPage(1); }}
+              onChange={(e) => updateFilters({ sort: e.target.value })}
               className="input-field w-auto hidden sm:block"
             >
-              {sortOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
               ))}
             </select>
             <button
               type="button"
               onClick={() => setMobileFiltersOpen(true)}
               className="btn-secondary lg:hidden"
+              aria-label="Open filters"
             >
               <SlidersHorizontal className="w-4 h-4" />
             </button>
@@ -314,7 +383,16 @@ function ProductsContent() {
           <aside className="hidden lg:block w-64 flex-shrink-0">
             <div className="sticky top-24 bg-white rounded-2xl border border-gray-100 p-6">
               <h2 className="text-lg font-bold text-gray-900 mb-4">Filters</h2>
-              <FilterSidebar />
+              <FilterSidebar
+                category={category}
+                subcategory={subcategory}
+                condition={condition}
+                city={city}
+                hasActiveFilters={hasActiveFilters}
+                availableSubcategories={availableSubcategories}
+                onUpdateFilters={updateFilters}
+                onClearFilters={clearFilters}
+              />
             </div>
           </aside>
 
@@ -323,32 +401,46 @@ function ProductsContent() {
             {/* Results count */}
             <div className="flex items-center justify-between mb-6">
               <p className="text-sm text-gray-500">
-                {loading ? 'Loading...' : `${totalCount} product${totalCount !== 1 ? 's' : ''} found`}
+                {loading
+                  ? 'Loading products...'
+                  : `${totalCount} product${totalCount !== 1 ? 's' : ''} found`}
               </p>
               {/* Mobile sort */}
               <select
                 value={sort}
-                onChange={(e) => { setSort(e.target.value); setPage(1); }}
+                onChange={(e) => updateFilters({ sort: e.target.value })}
                 className="input-field w-auto text-sm sm:hidden"
               >
-                {sortOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                {SORT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
                 ))}
               </select>
             </div>
 
             {loading ? (
-              <div className="flex items-center justify-center py-20">
-                <Loader2 className="w-8 h-8 text-primary-600 animate-spin" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <div key={idx} className="card h-96 animate-pulse">
+                    <div className="aspect-[4/3] bg-gray-200" />
+                    <div className="p-4 space-y-3">
+                      <div className="h-3 w-20 bg-gray-200 rounded" />
+                      <div className="h-5 w-3/4 bg-gray-200 rounded" />
+                      <div className="h-6 w-28 bg-gray-200 rounded" />
+                      <div className="h-9 w-full bg-gray-200 rounded-xl mt-4" />
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : products.length === 0 ? (
-              <div className="text-center py-20">
+              <div className="text-center py-20 bg-white rounded-2xl border border-gray-100 px-4">
                 <Package className="w-16 h-16 text-gray-300 mx-auto mb-4" />
                 <h3 className="text-xl font-semibold text-gray-900 mb-2">No products found</h3>
                 <p className="text-gray-500 mb-6">
                   Try adjusting your search or filters to find what you&apos;re looking for.
                 </p>
-                <button onClick={clearFilters} className="btn-primary">
+                <button type="button" onClick={clearFilters} className="btn-primary">
                   Clear Filters
                 </button>
               </div>
@@ -364,7 +456,8 @@ function ProductsContent() {
                 {totalPages > 1 && (
                   <div className="flex items-center justify-center gap-2 mt-10">
                     <button
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      type="button"
+                      onClick={() => updateFilters({ page: String(Math.max(1, page - 1)) })}
                       disabled={page === 1}
                       className="btn-ghost disabled:opacity-50"
                     >
@@ -378,7 +471,8 @@ function ProductsContent() {
                             <span className="px-2 text-gray-400">...</span>
                           )}
                           <button
-                            onClick={() => setPage(p)}
+                            type="button"
+                            onClick={() => updateFilters({ page: String(p) })}
                             className={cn(
                               'w-10 h-10 rounded-xl text-sm font-medium transition-colors',
                               page === p
@@ -391,7 +485,10 @@ function ProductsContent() {
                         </span>
                       ))}
                     <button
-                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                      type="button"
+                      onClick={() =>
+                        updateFilters({ page: String(Math.min(totalPages, page + 1)) })
+                      }
                       disabled={page === totalPages}
                       className="btn-ghost disabled:opacity-50"
                     >
@@ -408,15 +505,37 @@ function ProductsContent() {
       {/* Mobile Filter Drawer */}
       {mobileFiltersOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setMobileFiltersOpen(false)} />
+          <div
+            className="absolute inset-0 bg-black/50"
+            onClick={() => setMobileFiltersOpen(false)}
+          />
           <div className="absolute right-0 top-0 bottom-0 w-80 bg-white shadow-xl p-6 overflow-y-auto animate-slide-up">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-lg font-bold text-gray-900">Filters</h2>
-              <button onClick={() => setMobileFiltersOpen(false)} className="btn-ghost p-2">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                className="btn-ghost p-2"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <FilterSidebar />
+            <FilterSidebar
+              category={category}
+              subcategory={subcategory}
+              condition={condition}
+              city={city}
+              hasActiveFilters={hasActiveFilters}
+              availableSubcategories={availableSubcategories}
+              onUpdateFilters={(updates) => {
+                updateFilters(updates);
+                setMobileFiltersOpen(false);
+              }}
+              onClearFilters={() => {
+                clearFilters();
+                setMobileFiltersOpen(false);
+              }}
+            />
           </div>
         </div>
       )}

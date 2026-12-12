@@ -8,7 +8,13 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const category = searchParams.get('category');
+    const rawCategory = searchParams.get('category')?.trim().toLowerCase() || '';
+    const category =
+      rawCategory === 'appliances'
+        ? 'appliance'
+        : rawCategory === 'furnitures'
+        ? 'furniture'
+        : rawCategory;
     const subcategory = searchParams.get('subcategory');
     const condition = searchParams.get('condition');
     const rawSearch = searchParams.get('search');
@@ -42,7 +48,15 @@ export async function GET(request: NextRequest) {
         filter.subcategory = { $regex: new RegExp(`^${sub}$`, 'i') };
       }
       if (validCondition) filter.condition = validCondition;
-      if (search) filter.$text = { $search: search };
+      if (search) {
+        const searchRegex = new RegExp(escapeRegex(search), 'i');
+        filter.$or = [
+          { name: searchRegex },
+          { description: searchRegex },
+          { brand: searchRegex },
+          { subcategory: searchRegex },
+        ];
+      }
       if (city) filter.city = { $regex: new RegExp(`^${escapeRegex(city.trim().slice(0, 60))}$`, 'i') };
       if (minPriceVal !== null || maxPriceVal !== null) {
         const priceFilter: Record<string, number> = {};
