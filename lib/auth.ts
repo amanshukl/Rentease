@@ -13,13 +13,23 @@ export const authOptions: NextAuthOptions = {
         password: { label: 'Password', type: 'password' },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
+        if (
+          typeof credentials?.email !== 'string' ||
+          typeof credentials?.password !== 'string' ||
+          !credentials.email.trim() ||
+          !credentials.password
+        ) {
           throw new Error('Please enter email and password');
+        }
+
+        if (credentials.password.length > 128) {
+          throw new Error('Incorrect password');
         }
 
         await dbConnect();
 
-        const user = await User.findOne({ email: credentials.email }).select(
+        const normalizedEmail = credentials.email.trim().toLowerCase();
+        const user = await User.findOne({ email: normalizedEmail }).select(
           '+password'
         );
 

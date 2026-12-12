@@ -58,12 +58,15 @@ export default function AdminTicketsPage() {
         body: JSON.stringify(body),
       });
       if (res.ok) {
+        const data = await res.json();
         toast.success('Ticket updated');
-        fetchTickets();
+        await fetchTickets();
         if (selectedTicket?._id === ticketId) {
-          const data = await res.json();
           setSelectedTicket(data.ticket);
         }
+      } else {
+        const data = await res.json().catch(() => ({}));
+        toast.error(data.error || 'Failed to update ticket');
       }
     } catch {
       toast.error('Failed to update ticket');

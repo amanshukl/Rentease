@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import Product from '@/models/Product';
+import { sanitizeImageList, slugifyText } from '@/lib/validation';
 
 export async function GET(request: NextRequest) {
   try {
@@ -24,17 +25,18 @@ export async function GET(request: NextRequest) {
     await dbConnect();
 
     const { searchParams } = new URL(request.url);
-    const search = searchParams.get('search');
+    const rawSearch = searchParams.get('search');
+    const search = rawSearch ? rawSearch.trim().slice(0, 100) : null;
     const category = searchParams.get('category');
 
     // Build query filter (include inactive products for admin)
-    const filter: any = {};
+    const filter: Record<string, unknown> = {};
 
     if (search) {
       filter.$text = { $search: search };
     }
 
-    if (category) {
+    if (category === 'furniture' || category === 'appliance') {
       filter.category = category;
     }
 
@@ -73,23 +75,85 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
 
-    // Validate required fields
-    const { name, description, category, subcategory, monthlyRent, securityDeposit, totalStock } = body;
+    // Whitelist & validate fields (prevent mass assignment)
+    const {
+      name,
+      description,
+      category,
+      subcategory,
+      monthlyRent,
+      securityDeposit,
+      totalStock,
+      brand,
+      condition,
+      city,
+      dimensions,
+      features,
+      images,
+    } = body ?? {};
 
-    if (!name || !description || !category || !subcategory || monthlyRent === undefined || securityDeposit === undefined || totalStock === undefined) {
+    if (
+      typeof name !== 'string' ||
+      typeof description !== 'string' ||
+      typeof category !== 'string' ||
+      typeof subcategory !== 'string' ||
+      !name.trim() ||
+      !description.trim() ||
+      !subcategory.trim() ||
+      monthlyRent === undefined ||
+      securityDeposit === undefined ||
+      totalStock === undefined
+    ) {
       return NextResponse.json(
         { error: 'name, description, category, subcategory, monthlyRent, securityDeposit, and totalStock are required' },
         { status: 400 }
       );
     }
 
+    if (category !== 'furniture' && category !== 'appliance') {
+      return NextResponse.json(
+        { error: 'Category must be furniture or appliance' },
+        { status: 400 }
+      );
+    }
+
+    const parsedRent = Number(monthlyRent);
+    const parsedDeposit = Number(securityDeposit);
+    const parsedStock = Number(totalStock);
+
+    if (
+      !Number.isFinite(parsedRent) || parsedRent < 0 ||
+      !Number.isFinite(parsedDeposit) || parsedDeposit < 0 ||
+      !Number.isInteger(parsedStock) || parsedStock < 0
+    ) {
+      return NextResponse.json(
+        { error: 'monthlyRent, securityDeposit, and totalStock must be valid non-negative numbers' },
+        { status: 400 }
+      );
+    }
+
+    const validConditions = ['new', 'like-new', 'good'];
+    const safeCondition =
+      typeof condition === 'string' && validConditions.includes(condition) ? condition : 'new';
+
+    let safeImages = ['/images/placeholder.svg'];
+    if (images !== undefined) {
+      const sanitized = sanitizeImageList(images);
+      if (!sanitized) {
+        return NextResponse.json(
+          { error: 'Invalid image URLs or oversized image payload' },
+          { status: 400 }
+        );
+      }
+      if (sanitized.length > 0) safeImages = sanitized;
+    }
+
+    const safeFeatures = Array.isArray(features)
+      ? features.filter((f): f is string => typeof f === 'string').map((f) => f.trim()).filter(Boolean).slice(0, 30)
+      : [];
+
     // Auto-generate slug from name
-    const baseSlug = name
-      .toLowerCase()
-      .replace(/[^a-z0-9\s-]/g, '')
-      .replace(/\s+/g, '-')
-      .replace(/-+/g, '-')
-      .trim();
+    const baseSlug = slugifyText(name) || `product-${Date.now()}`;
 
     // Ensure slug uniqueness by appending a timestamp if needed
     let slug = baseSlug;
@@ -98,11 +162,23 @@ export async function POST(request: NextRequest) {
       slug = `${baseSlug}-${Date.now()}`;
     }
 
-    // Create product with availableStock = totalStock
     const product = await Product.create({
-      ...body,
+      name: name.trim(),
       slug,
-      availableStock: totalStock,
+      description: description.trim(),
+      category,
+      subcategory: subcategory.trim(),
+      monthlyRent: parsedRent,
+      securityDeposit: parsedDeposit,
+      totalStock: parsedStock,
+      availableStock: parsedStock,
+      brand: typeof brand === 'string' && brand.trim() ? brand.trim() : undefined,
+      condition: safeCondition,
+      city: typeof city === 'string' && city.trim() ? city.trim() : 'Bangalore',
+      dimensions: typeof dimensions === 'string' && dimensions.trim() ? dimensions.trim() : undefined,
+      features: safeFeatures,
+      images: safeImages,
+      isActive: true,
     });
 
     return NextResponse.json(product, { status: 201 });

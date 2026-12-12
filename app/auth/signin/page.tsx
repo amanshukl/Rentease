@@ -6,10 +6,20 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Sofa, Mail, Lock, Loader2, Eye, EyeOff } from 'lucide-react';
 
+function getSafeCallbackUrl(rawUrl: string | null): string {
+  if (!rawUrl) return '/';
+  const trimmed = rawUrl.trim();
+  // Allow only same-origin relative paths (reject protocol-relative '//' or backslash tricks)
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.startsWith('/\\')) {
+    return trimmed;
+  }
+  return '/';
+}
+
 function SignInContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get('callbackUrl') || '/';
+  const callbackUrl = getSafeCallbackUrl(searchParams.get('callbackUrl'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);

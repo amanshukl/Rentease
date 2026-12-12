@@ -6,37 +6,50 @@ import User from '@/models/User';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, email, password, phone } = body;
+    const { name, email, password, phone } = body ?? {};
 
-    // Validate required fields
-    if (!name || !email || !password) {
+    // Validate types & required fields to prevent operator injection
+    if (
+      typeof name !== 'string' ||
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      !name.trim() ||
+      !email.trim() ||
+      !password
+    ) {
       return NextResponse.json(
         { error: 'Name, email, and password are required' },
         { status: 400 }
       );
     }
 
+    const trimmedName = name.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+
     // Validate email format
     const emailRegex = /^\S+@\S+\.\S+$/;
-    if (!emailRegex.test(email)) {
+    if (!emailRegex.test(normalizedEmail)) {
       return NextResponse.json(
         { error: 'Please enter a valid email address' },
         { status: 400 }
       );
     }
 
-    // Validate password length
-    if (password.length < 6) {
+    // Validate password length (bcrypt silently truncates beyond 72 bytes)
+    if (password.length < 6 || password.length > 128) {
       return NextResponse.json(
-        { error: 'Password must be at least 6 characters' },
+        { error: 'Password must be between 6 and 128 characters' },
         { status: 400 }
       );
     }
 
+    const normalizedPhone =
+      typeof phone === 'string' && phone.trim() ? phone.trim() : undefined;
+
     await dbConnect();
 
     // Check if email already exists
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
       return NextResponse.json(
         { error: 'An account with this email already exists' },
@@ -47,12 +60,12 @@ export async function POST(request: NextRequest) {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    // Create user
+    // Create user (always defaults to 'user' role)
     const user = await User.create({
-      name,
-      email: email.toLowerCase(),
+      name: trimmedName,
+      email: normalizedEmail,
       password: hashedPassword,
-      phone: phone || undefined,
+      phone: normalizedPhone,
     });
 
     // Return user without password

@@ -11,31 +11,44 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get('category');
     const subcategory = searchParams.get('subcategory');
     const condition = searchParams.get('condition');
-    const search = searchParams.get('search');
+    const rawSearch = searchParams.get('search');
+    const search = rawSearch ? rawSearch.trim().slice(0, 100) : null;
     const sort = searchParams.get('sort');
-    const minPrice = searchParams.get('minPrice');
-    const maxPrice = searchParams.get('maxPrice');
-    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
-    const limit = Math.min(50, Math.max(1, parseInt(searchParams.get('limit') || '12', 10)));
+    const rawMinPrice = searchParams.get('minPrice');
+    const rawMaxPrice = searchParams.get('maxPrice');
+    const parsedPage = parseInt(searchParams.get('page') || '1', 10);
+    const parsedLimit = parseInt(searchParams.get('limit') || '12', 10);
+    const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+    const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(50, parsedLimit) : 12;
     const city = searchParams.get('city');
+
+    const allowedCategories = ['furniture', 'appliance'];
+    const allowedConditions = ['new', 'like-new', 'good'];
+    const validCategory = category && allowedCategories.includes(category) ? category : null;
+    const validCondition = condition && allowedConditions.includes(condition) ? condition : null;
+    const parsedMinPrice = rawMinPrice !== null ? Number(rawMinPrice) : NaN;
+    const parsedMaxPrice = rawMaxPrice !== null ? Number(rawMaxPrice) : NaN;
+    const minPriceVal = Number.isFinite(parsedMinPrice) && parsedMinPrice >= 0 ? parsedMinPrice : null;
+    const maxPriceVal = Number.isFinite(parsedMaxPrice) && parsedMaxPrice >= 0 ? parsedMaxPrice : null;
 
     try {
       await dbConnect();
 
       const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const filter: Record<string, unknown> = { isActive: true };
-      if (category) filter.category = category;
+      if (validCategory) filter.category = validCategory;
       if (subcategory) {
-        const sub = escapeRegex(subcategory.replace(/-/g, ' ').trim());
+        const sub = escapeRegex(subcategory.replace(/-/g, ' ').trim().slice(0, 60));
         filter.subcategory = { $regex: new RegExp(`^${sub}$`, 'i') };
       }
-      if (condition) filter.condition = condition;
+      if (validCondition) filter.condition = validCondition;
       if (search) filter.$text = { $search: search };
-      if (city) filter.city = { $regex: new RegExp(`^${escapeRegex(city.trim())}$`, 'i') };
-      if (minPrice || maxPrice) {
-        filter.monthlyRent = {} as Record<string, number>;
-        if (minPrice) (filter.monthlyRent as Record<string, number>).$gte = parseFloat(minPrice);
-        if (maxPrice) (filter.monthlyRent as Record<string, number>).$lte = parseFloat(maxPrice);
+      if (city) filter.city = { $regex: new RegExp(`^${escapeRegex(city.trim().slice(0, 60))}$`, 'i') };
+      if (minPriceVal !== null || maxPriceVal !== null) {
+        const priceFilter: Record<string, number> = {};
+        if (minPriceVal !== null) priceFilter.$gte = minPriceVal;
+        if (maxPriceVal !== null) priceFilter.$lte = maxPriceVal;
+        filter.monthlyRent = priceFilter;
       }
 
       let sortOption: { [key: string]: 1 | -1 } = { createdAt: -1 };
@@ -68,12 +81,12 @@ export async function GET(request: NextRequest) {
       console.error('MongoDB products error:', dbErr?.message || dbErr);
       // ── Offline / no-DB fallback: serve rich mock data ──────────────────
       let results = [...MOCK_PRODUCTS];
-      if (category) results = results.filter((p) => p.category === category);
+      if (validCategory) results = results.filter((p) => p.category === validCategory);
       if (subcategory) {
         const normalizedSub = subcategory.replace(/-/g, ' ').trim().toLowerCase();
         results = results.filter((p) => p.subcategory.toLowerCase() === normalizedSub);
       }
-      if (condition) results = results.filter((p) => p.condition === condition);
+      if (validCondition) results = results.filter((p) => p.condition === validCondition);
       if (search) {
         const q = search.toLowerCase();
         results = results.filter(
@@ -83,9 +96,9 @@ export async function GET(request: NextRequest) {
             (p.brand && p.brand.toLowerCase().includes(q))
         );
       }
-      if (minPrice) results = results.filter((p) => p.monthlyRent >= parseFloat(minPrice));
-      if (maxPrice) results = results.filter((p) => p.monthlyRent <= parseFloat(maxPrice));
-      if (city) results = results.filter((p) => p.city.toLowerCase() === city.toLowerCase());
+      if (minPriceVal !== null) results = results.filter((p) => p.monthlyRent >= minPriceVal);
+      if (maxPriceVal !== null) results = results.filter((p) => p.monthlyRent <= maxPriceVal);
+      if (city) results = results.filter((p) => p.city.toLowerCase() === city.trim().toLowerCase());
 
       switch (sort) {
         case 'price-asc':
@@ -103,7 +116,7 @@ export async function GET(request: NextRequest) {
 
       const total = results.length;
       const paged = results.slice((page - 1) * limit, page * limit);
-      return NextResponse.json({ products: paged, total, page, totalPages: Math.ceil(total / limit), source: 'mock', dbError: dbErr?.message || String(dbErr) });
+      return NextResponse.json({ products: paged, total, page, totalPages: Math.ceil(total / limit), source: 'mock' });
     }
   } catch (error) {
     console.error('Products fetch error:', error);

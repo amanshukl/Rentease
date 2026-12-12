@@ -39,6 +39,7 @@ function AddProductContent() {
     dimensions: '',
     features: '',
     images: '',
+    isActive: true,
   });
 
   // Image management state
@@ -54,7 +55,7 @@ function AddProductContent() {
 
   const fetchProduct = async () => {
     try {
-      const res = await fetch(`/api/products/${editId}`);
+      const res = await fetch(`/api/admin/products/${editId}`);
       if (res.ok) {
         const data = await res.json();
         const p = data.product || data;
@@ -63,17 +64,20 @@ function AddProductContent() {
           description: p.description || '',
           category: p.category || 'furniture',
           subcategory: p.subcategory || 'Bed',
-          monthlyRent: String(p.monthlyRent || ''),
-          securityDeposit: String(p.securityDeposit || ''),
+          monthlyRent: p.monthlyRent !== undefined ? String(p.monthlyRent) : '',
+          securityDeposit: p.securityDeposit !== undefined ? String(p.securityDeposit) : '',
           brand: p.brand || '',
           condition: p.condition || 'new',
           city: p.city || 'Bangalore',
-          totalStock: String(p.totalStock || ''),
+          totalStock: p.totalStock !== undefined ? String(p.totalStock) : '',
           dimensions: p.dimensions || '',
           features: (p.features || []).join(', '),
           images: (p.images || []).join(', '),
+          isActive: p.isActive !== false,
         });
         if (p.images?.length) setImageUrls(p.images);
+      } else {
+        toast.error('Failed to load product');
       }
     } catch {
       toast.error('Failed to load product');
@@ -85,6 +89,14 @@ function AddProductContent() {
   const handleLocalFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/jpg', 'image/webp'].includes(file.type)) {
+      toast.error('Please upload a PNG, JPEG, or WebP image');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Image file must be under 2MB');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (ev) => {
       const dataUrl = ev.target?.result as string;
@@ -130,6 +142,7 @@ function AddProductContent() {
       dimensions: form.dimensions || undefined,
       features: form.features.split(',').map((f) => f.trim()).filter(Boolean),
       images: finalImages.length ? finalImages : [FALLBACK_IMG],
+      ...(editId ? { isActive: form.isActive } : {}),
     };
 
     try {
@@ -434,6 +447,21 @@ function AddProductContent() {
                 placeholder="Solid wood, Ergonomic design, Easy assembly, 2-year warranty"
               />
             </div>
+
+            {editId && (
+              <div className="flex items-center gap-2">
+                <input
+                  id="product-active"
+                  type="checkbox"
+                  checked={form.isActive}
+                  onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+                  className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                />
+                <label htmlFor="product-active" className="text-sm font-medium text-gray-700">
+                  Product is active and visible in catalog
+                </label>
+              </div>
+            )}
 
             {/* Submit */}
             <div className="flex items-center gap-3 pt-4 border-t border-gray-100">

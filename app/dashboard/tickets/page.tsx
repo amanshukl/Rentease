@@ -15,10 +15,20 @@ import {
   X,
 } from 'lucide-react';
 
+interface OrderItem {
+  product: string | { _id: string; name?: string } | null;
+  productName: string;
+}
+
 interface Order {
   _id: string;
-  items: Array<{ product: string; productName: string }>;
+  items: OrderItem[];
   status: string;
+}
+
+function getOrderItemProductId(item: OrderItem): string {
+  if (!item.product) return '';
+  return typeof item.product === 'string' ? item.product : item.product._id || '';
 }
 
 interface Ticket {
@@ -190,11 +200,15 @@ export default function TicketsPage() {
                     required
                   >
                     <option value="">Select a product</option>
-                    {selectedOrder.items.map((item) => (
-                      <option key={item.product} value={item.product}>
-                        {item.productName}
-                      </option>
-                    ))}
+                    {selectedOrder.items.map((item, idx) => {
+                      const prodId = getOrderItemProductId(item);
+                      if (!prodId) return null;
+                      return (
+                        <option key={`${prodId}-${idx}`} value={prodId}>
+                          {item.productName}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
               )}

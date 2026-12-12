@@ -103,8 +103,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     try {
       const savedCart = localStorage.getItem('rentease-cart');
       if (savedCart) {
-        const items = JSON.parse(savedCart);
-        dispatch({ type: 'LOAD_CART', payload: items });
+        const parsed = JSON.parse(savedCart);
+        if (Array.isArray(parsed)) {
+          const validItems = parsed.filter(
+            (item): item is CartItem =>
+              Boolean(item) &&
+              typeof item.productId === 'string' &&
+              typeof item.name === 'string' &&
+              typeof item.monthlyRent === 'number' &&
+              Number.isFinite(item.monthlyRent) &&
+              typeof item.securityDeposit === 'number' &&
+              Number.isFinite(item.securityDeposit) &&
+              [3, 6, 12].includes(item.tenure) &&
+              Number.isInteger(item.quantity) &&
+              item.quantity >= 1
+          );
+          dispatch({ type: 'LOAD_CART', payload: validItems });
+        }
       }
     } catch (error) {
       console.error('Failed to load cart:', error);

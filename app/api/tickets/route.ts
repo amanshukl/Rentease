@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import Ticket from '@/models/Ticket';
 import Order from '@/models/Order';
+import { isValidObjectId } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,11 +24,11 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get('status');
 
     // Build query: admin gets all tickets, users get only their own
-    const filter: any = {};
+    const filter: Record<string, unknown> = {};
     if (session.user.role !== 'admin') {
       filter.user = session.user.id;
     }
-    if (status) {
+    if (status && ['open', 'in-progress', 'resolved', 'closed'].includes(status)) {
       filter.status = status;
     }
 
@@ -61,12 +62,20 @@ export async function POST(request: NextRequest) {
     await dbConnect();
 
     const body = await request.json();
-    const { orderId, productId, subject, description, type, priority } = body;
+    const { orderId, productId, subject, description, type, priority } = body ?? {};
 
-    // Validate required fields
-    if (!orderId || !productId || !subject || !description || !type) {
+    // Validate required fields and types
+    if (
+      !isValidObjectId(orderId) ||
+      !isValidObjectId(productId) ||
+      typeof subject !== 'string' ||
+      typeof description !== 'string' ||
+      typeof type !== 'string' ||
+      !subject.trim() ||
+      !description.trim()
+    ) {
       return NextResponse.json(
-        { error: 'orderId, productId, subject, description, and type are required' },
+        { error: 'Valid orderId, productId, subject, description, and type are required' },
         { status: 400 }
       );
     }
@@ -81,17 +90,19 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate priority if provided
-    if (priority) {
+    let safePriority = 'medium';
+    if (priority !== undefined) {
       const validPriorities = ['low', 'medium', 'high'];
-      if (!validPriorities.includes(priority)) {
+      if (typeof priority !== 'string' || !validPriorities.includes(priority)) {
         return NextResponse.json(
           { error: `Priority must be one of: ${validPriorities.join(', ')}` },
           { status: 400 }
         );
       }
+      safePriority = priority;
     }
 
-    // Verify the order belongs to the user
+    // Verify the order belongs to the user and contains the productId
     const order = await Order.findById(orderId);
     if (!order) {
       return NextResponse.json(
@@ -107,15 +118,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const orderHasProduct = order.items.some(
+      (item) => item.product.toString() === productId
+    );
+    if (!orderHasProduct) {
+      return NextResponse.json(
+        { error: 'Selected product does not belong to this order' },
+        { status: 400 }
+      );
+    }
+
     // Create ticket
     const ticket = await Ticket.create({
       user: session.user.id,
       order: orderId,
       product: productId,
-      subject,
-      description,
+      subject: subject.trim(),
+      description: description.trim(),
       type,
-      priority: priority || 'medium',
+      priority: safePriority,
     });
 
     // Populate and return the created ticket

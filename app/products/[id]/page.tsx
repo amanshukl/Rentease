@@ -89,7 +89,7 @@ export default function ProductDetailPage() {
         // Fetch related products
         const productData = data.product || data;
         const relatedRes = await fetch(
-          `/api/products?subcategory=${productData.subcategory}&limit=4`
+          `/api/products?subcategory=${encodeURIComponent(productData.subcategory)}&limit=4`
         );
         if (relatedRes.ok) {
           const relatedData = await relatedRes.json();

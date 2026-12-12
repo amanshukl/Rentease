@@ -6,6 +6,7 @@ import Order from '@/models/Order';
 import Product from '@/models/Product';
 import User from '@/models/User';
 import { calculateRentalPrice } from '@/lib/utils';
+import { isValidObjectId } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,8 +26,8 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get('status');
 
     // Build query
-    const filter: any = { user: session.user.id };
-    if (status) {
+    const filter: Record<string, unknown> = { user: session.user.id };
+    if (status && ['pending', 'active', 'completed', 'cancelled'].includes(status)) {
       filter.status = status;
     }
 
@@ -64,85 +65,152 @@ export async function POST(request: NextRequest) {
     await dbConnect();
 
     const body = await request.json();
-    const { items, deliveryAddress } = body;
+    const { items, deliveryAddress } = body ?? {};
 
     // Validate request body
-    if (!items || !Array.isArray(items) || items.length === 0) {
+    if (!items || !Array.isArray(items) || items.length === 0 || items.length > 50) {
       return NextResponse.json(
-        { error: 'At least one item is required' },
+        { error: 'Between 1 and 50 items are required' },
         { status: 400 }
       );
     }
 
-    if (!deliveryAddress || !deliveryAddress.street || !deliveryAddress.city || !deliveryAddress.state || !deliveryAddress.pincode) {
+    if (
+      !deliveryAddress ||
+      typeof deliveryAddress.street !== 'string' ||
+      typeof deliveryAddress.city !== 'string' ||
+      typeof deliveryAddress.state !== 'string' ||
+      typeof deliveryAddress.pincode !== 'string'
+    ) {
       return NextResponse.json(
         { error: 'Complete delivery address is required (street, city, state, pincode)' },
         { status: 400 }
       );
     }
 
-    if (String(deliveryAddress.street).trim().length < 10) {
+    const sanitizedAddress = {
+      street: deliveryAddress.street.trim(),
+      city: deliveryAddress.city.trim(),
+      state: deliveryAddress.state.trim(),
+      pincode: deliveryAddress.pincode.trim(),
+    };
+
+    if (!sanitizedAddress.city || !sanitizedAddress.state) {
+      return NextResponse.json(
+        { error: 'City and state are required' },
+        { status: 400 }
+      );
+    }
+
+    if (sanitizedAddress.street.length < 10) {
       return NextResponse.json(
         { error: 'Street address must be at least 10 characters' },
         { status: 400 }
       );
     }
 
-    if (!/^[0-9]{6}$/.test(String(deliveryAddress.pincode).trim())) {
+    if (!/^[0-9]{6}$/.test(sanitizedAddress.pincode)) {
       return NextResponse.json(
         { error: 'Pincode must be a valid 6-digit number' },
         { status: 400 }
       );
     }
 
-    // Validate and process each item
-    const orderItems = [];
-    let totalMonthlyRent = 0;
-    let totalSecurityDeposit = 0;
-
+    // Pre-validate all items before touching inventory
+    const validatedInputs: Array<{ productId: string; tenure: number; quantity: number }> = [];
     for (const item of items) {
-      const { productId, tenure, quantity } = item;
+      const { productId, tenure, quantity } = item ?? {};
 
-      if (!productId || !tenure || !quantity) {
+      if (!isValidObjectId(productId)) {
         return NextResponse.json(
-          { error: 'Each item must have productId, tenure, and quantity' },
+          { error: 'Invalid product ID in cart' },
           { status: 400 }
         );
       }
 
-      if (![3, 6, 12].includes(tenure)) {
+      const parsedTenure = Number(tenure);
+      if (![3, 6, 12].includes(parsedTenure)) {
         return NextResponse.json(
           { error: 'Tenure must be 3, 6, or 12 months' },
           { status: 400 }
         );
       }
 
-      const product = await Product.findById(productId);
-      if (!product || !product.isActive) {
+      const parsedQty = Number(quantity);
+      if (!Number.isInteger(parsedQty) || parsedQty < 1 || parsedQty > 50) {
         return NextResponse.json(
-          { error: `Product not found: ${productId}` },
-          { status: 404 }
-        );
-      }
-
-      if (product.availableStock < quantity) {
-        return NextResponse.json(
-          { error: `Insufficient stock for ${product.name}. Available: ${product.availableStock}` },
+          { error: 'Quantity must be an integer between 1 and 50' },
           { status: 400 }
         );
       }
 
-      const monthlyRent = calculateRentalPrice(product.monthlyRent, tenure);
-      const itemMonthlyTotal = monthlyRent * quantity;
-      const itemDepositTotal = product.securityDeposit * quantity;
+      validatedInputs.push({
+        productId,
+        tenure: parsedTenure,
+        quantity: parsedQty,
+      });
+    }
+
+    // Atomically reserve stock for each item with rollback on failure
+    const orderItems: Array<{
+      product: unknown;
+      productName: string;
+      monthlyRent: number;
+      tenure: number;
+      quantity: number;
+      securityDeposit: number;
+    }> = [];
+    const reservedStock: Array<{ productId: string; quantity: number }> = [];
+    let totalMonthlyRent = 0;
+    let totalSecurityDeposit = 0;
+
+    const rollbackStock = async () => {
+      for (const entry of reservedStock) {
+        await Product.findByIdAndUpdate(entry.productId, {
+          $inc: { availableStock: entry.quantity },
+        });
+      }
+    };
+
+    for (const item of validatedInputs) {
+      const reservedProduct = await Product.findOneAndUpdate(
+        {
+          _id: item.productId,
+          isActive: true,
+          availableStock: { $gte: item.quantity },
+        },
+        { $inc: { availableStock: -item.quantity } },
+        { new: true }
+      );
+
+      if (!reservedProduct) {
+        await rollbackStock();
+        const existing = await Product.findById(item.productId).select('name isActive availableStock').lean();
+        if (!existing || !existing.isActive) {
+          return NextResponse.json(
+            { error: `Product not found: ${item.productId}` },
+            { status: 404 }
+          );
+        }
+        return NextResponse.json(
+          { error: `Insufficient stock for ${existing.name}. Available: ${existing.availableStock}` },
+          { status: 400 }
+        );
+      }
+
+      reservedStock.push({ productId: item.productId, quantity: item.quantity });
+
+      const monthlyRent = calculateRentalPrice(reservedProduct.monthlyRent, item.tenure);
+      const itemMonthlyTotal = monthlyRent * item.quantity;
+      const itemDepositTotal = reservedProduct.securityDeposit * item.quantity;
 
       orderItems.push({
-        product: product._id,
-        productName: product.name,
+        product: reservedProduct._id,
+        productName: reservedProduct.name,
         monthlyRent,
-        tenure,
-        quantity,
-        securityDeposit: product.securityDeposit,
+        tenure: item.tenure,
+        quantity: item.quantity,
+        securityDeposit: reservedProduct.securityDeposit,
       });
 
       totalMonthlyRent += itemMonthlyTotal;
@@ -151,28 +219,25 @@ export async function POST(request: NextRequest) {
 
     // Calculate dates
     const startDate = new Date();
-    // Use the max tenure among items for the order end date
-    const maxTenure = Math.max(...items.map((item: any) => item.tenure));
+    const maxTenure = Math.max(...validatedInputs.map((item) => item.tenure));
     const endDate = new Date();
     endDate.setMonth(endDate.getMonth() + maxTenure);
 
-    // Create order
-    const order = await Order.create({
-      user: session.user.id,
-      items: orderItems,
-      totalMonthlyRent,
-      totalSecurityDeposit,
-      status: 'pending',
-      deliveryAddress,
-      startDate,
-      endDate,
-    });
-
-    // Decrease available stock for each product
-    for (const item of orderItems) {
-      await Product.findByIdAndUpdate(item.product, {
-        $inc: { availableStock: -item.quantity },
+    let order;
+    try {
+      order = await Order.create({
+        user: session.user.id,
+        items: orderItems,
+        totalMonthlyRent,
+        totalSecurityDeposit,
+        status: 'pending',
+        deliveryAddress: sanitizedAddress,
+        startDate,
+        endDate,
       });
+    } catch (createErr) {
+      await rollbackStock();
+      throw createErr;
     }
 
     // Clear user's cart

@@ -43,7 +43,7 @@ export async function GET(
     }
 
     // Verify ownership (or admin)
-    if ((ticket as any).user._id?.toString() !== session.user.id && session.user.role !== 'admin') {
+    if ((ticket as any).user?._id?.toString() !== session.user.id && session.user.role !== 'admin') {
       return NextResponse.json(
         { error: 'Not authorized to view this ticket' },
         { status: 403 }
@@ -119,7 +119,13 @@ export async function PATCH(
 
     // Update admin notes if provided
     if (adminNotes !== undefined) {
-      ticket.adminNotes = adminNotes;
+      if (typeof adminNotes !== 'string') {
+        return NextResponse.json(
+          { error: 'adminNotes must be a string' },
+          { status: 400 }
+        );
+      }
+      ticket.adminNotes = adminNotes.trim();
     }
 
     await ticket.save();

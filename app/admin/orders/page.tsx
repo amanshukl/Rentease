@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Fragment, useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { formatCurrency, formatDate, getStatusColor } from '@/lib/utils';
 import { Loader2, ChevronDown, ChevronUp } from 'lucide-react';
@@ -60,7 +60,8 @@ export default function AdminOrdersPage() {
         toast.success('Order status updated');
         fetchOrders();
       } else {
-        toast.error('Failed to update status');
+        const data = await res.json().catch(() => ({}));
+        toast.error(data.error || 'Failed to update status');
       }
     } catch {
       toast.error('Something went wrong');
@@ -127,8 +128,8 @@ export default function AdminOrdersPage() {
             </thead>
             <tbody className="divide-y divide-gray-100">
               {filtered.map((order) => (
-                <>
-                  <tr key={order._id} className="hover:bg-gray-50 transition-colors">
+                <Fragment key={order._id}>
+                  <tr className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4">
                       <button
                         onClick={() =>
@@ -169,17 +170,18 @@ export default function AdminOrdersPage() {
                       <select
                         value={order.status}
                         onChange={(e) => handleStatusUpdate(order._id, e.target.value)}
-                        className="text-sm border border-gray-200 rounded-lg px-2 py-1 bg-white"
+                        disabled={order.status === 'completed' || order.status === 'cancelled'}
+                        className="text-sm border border-gray-200 rounded-lg px-2 py-1 bg-white disabled:opacity-60"
                       >
-                        <option value="pending">Pending</option>
-                        <option value="active">Active</option>
-                        <option value="completed">Completed</option>
-                        <option value="cancelled">Cancelled</option>
+                        <option value="pending" disabled={order.status !== 'pending'}>Pending</option>
+                        <option value="active" disabled={order.status !== 'pending' && order.status !== 'active'}>Active</option>
+                        <option value="completed" disabled={order.status !== 'active' && order.status !== 'completed'}>Completed</option>
+                        <option value="cancelled" disabled={order.status === 'completed'}>Cancelled</option>
                       </select>
                     </td>
                   </tr>
                   {expandedOrder === order._id && (
-                    <tr key={`${order._id}-expanded`}>
+                    <tr>
                       <td colSpan={7} className="px-6 py-4 bg-gray-50">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div>
@@ -204,7 +206,7 @@ export default function AdminOrdersPage() {
                       </td>
                     </tr>
                   )}
-                </>
+                </Fragment>
               ))}
             </tbody>
           </table>

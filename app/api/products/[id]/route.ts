@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Product from '@/models/Product';
 import { MOCK_PRODUCTS } from '@/lib/mockData';
+import { isValidObjectId } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,14 +13,14 @@ export async function GET(
   try {
     const { id } = params;
 
-    // Try DB first
+    // Try DB first (by ObjectId or slug)
     try {
       await dbConnect();
-      if (id.match(/^[0-9a-fA-F]{24}$/)) {
-        const product = await Product.findById(id).lean();
-        if (product && (product as any).isActive) {
-          return NextResponse.json({ product });
-        }
+      const product = isValidObjectId(id)
+        ? await Product.findOne({ _id: id, isActive: true }).lean()
+        : await Product.findOne({ slug: id.toLowerCase(), isActive: true }).lean();
+      if (product) {
+        return NextResponse.json({ product });
       }
     } catch {
       // fall through to mock lookup

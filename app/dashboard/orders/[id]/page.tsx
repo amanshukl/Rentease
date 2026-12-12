@@ -123,9 +123,12 @@ export default function OrderDetailPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ returnRequested: true }),
       });
+      const data = await res.json();
       if (res.ok) {
         toast.success('Return request submitted');
         fetchOrder();
+      } else {
+        toast.error(data.error || 'Failed to request return');
       }
     } catch {
       toast.error('Failed to request return');
@@ -163,42 +166,48 @@ export default function OrderDetailPage() {
       {/* Status Timeline */}
       <div className="card p-6 mb-6">
         <h2 className="text-sm font-semibold text-gray-900 mb-4">Order Status</h2>
-        <div className="flex items-center justify-between">
-          {statusSteps.map((step, index) => {
-            const StepIcon = step.icon;
-            const isCompleted = index <= currentStepIndex;
-            const isCurrent = index === currentStepIndex;
-            return (
-              <div key={step.key} className="flex items-center flex-1">
-                <div className="flex flex-col items-center">
-                  <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                      isCompleted
-                        ? 'bg-primary-600 text-white'
-                        : 'bg-gray-100 text-gray-400'
-                    } ${isCurrent ? 'ring-4 ring-primary-100' : ''}`}
-                  >
-                    <StepIcon className="w-5 h-5" />
+        {order.status === 'cancelled' ? (
+          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700 font-medium">
+            This order has been cancelled.
+          </div>
+        ) : (
+          <div className="flex items-center justify-between">
+            {statusSteps.map((step, index) => {
+              const StepIcon = step.icon;
+              const isCompleted = index <= currentStepIndex;
+              const isCurrent = index === currentStepIndex;
+              return (
+                <div key={step.key} className="flex items-center flex-1">
+                  <div className="flex flex-col items-center">
+                    <div
+                      className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                        isCompleted
+                          ? 'bg-primary-600 text-white'
+                          : 'bg-gray-100 text-gray-400'
+                      } ${isCurrent ? 'ring-4 ring-primary-100' : ''}`}
+                    >
+                      <StepIcon className="w-5 h-5" />
+                    </div>
+                    <span
+                      className={`text-xs mt-2 font-medium ${
+                        isCompleted ? 'text-primary-600' : 'text-gray-400'
+                      }`}
+                    >
+                      {step.label}
+                    </span>
                   </div>
-                  <span
-                    className={`text-xs mt-2 font-medium ${
-                      isCompleted ? 'text-primary-600' : 'text-gray-400'
-                    }`}
-                  >
-                    {step.label}
-                  </span>
+                  {index < statusSteps.length - 1 && (
+                    <div
+                      className={`flex-1 h-0.5 mx-2 ${
+                        index < currentStepIndex ? 'bg-primary-600' : 'bg-gray-200'
+                      }`}
+                    />
+                  )}
                 </div>
-                {index < statusSteps.length - 1 && (
-                  <div
-                    className={`flex-1 h-0.5 mx-2 ${
-                      index < currentStepIndex ? 'bg-primary-600' : 'bg-gray-200'
-                    }`}
-                  />
-                )}
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

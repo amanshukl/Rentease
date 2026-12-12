@@ -105,8 +105,16 @@ export async function PATCH(
       );
     }
 
+    // Reject non-admin status mutations before performing any other updates
+    if (!isAdmin && body.status !== undefined) {
+      return NextResponse.json(
+        { error: 'Only admins can update order status' },
+        { status: 403 }
+      );
+    }
+
     // Admin can update order status
-    if (isAdmin && body.status) {
+    if (isAdmin && body.status !== undefined) {
       const validTransitions: Record<string, string[]> = {
         pending: ['active', 'cancelled'],
         active: ['completed', 'cancelled'],
@@ -124,12 +132,14 @@ export async function PATCH(
 
       order.status = body.status;
 
-      // Restore product inventory when rental is completed or cancelled
+      // Restore product inventory when rental is completed or cancelled (clamped to totalStock)
       if (body.status === 'completed' || body.status === 'cancelled') {
         for (const item of order.items) {
-          await Product.findByIdAndUpdate(item.product, {
-            $inc: { availableStock: item.quantity },
-          });
+          const prod = await Product.findById(item.product);
+          if (prod) {
+            prod.availableStock = Math.min(prod.totalStock, prod.availableStock + item.quantity);
+            await prod.save();
+          }
         }
       }
     }
@@ -167,7 +177,7 @@ export async function PATCH(
       });
     }
 
-    // Users can request return (only for active orders)
+    // Users can request return (only for active orders, once)
     if (isOwner && (body.returnRequested || body.action === 'return')) {
       if (order.status !== 'active') {
         return NextResponse.json(
@@ -176,16 +186,15 @@ export async function PATCH(
         );
       }
 
-      order.returnRequested = true;
-      order.returnDate = body.returnDate ? new Date(body.returnDate) : new Date();
-    }
+      if (order.returnRequested) {
+        return NextResponse.json(
+          { error: 'Return has already been requested for this order' },
+          { status: 400 }
+        );
+      }
 
-    // Non-admin users cannot directly change status
-    if (!isAdmin && body.status) {
-      return NextResponse.json(
-        { error: 'Only admins can update order status' },
-        { status: 403 }
-      );
+      order.returnRequested = true;
+      order.returnDate = new Date();
     }
 
     await order.save();
