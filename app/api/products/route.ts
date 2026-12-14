@@ -85,8 +85,7 @@ export async function GET(request: NextRequest) {
 
       const skip = (page - 1) * limit;
       const [products, total] = await Promise.all([
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        Product.find(filter).sort(sortOption as any).skip(skip).limit(limit).lean(),
+        Product.find(filter).sort(sortOption).skip(skip).limit(limit).lean(),
         Product.countDocuments(filter),
       ]);
 

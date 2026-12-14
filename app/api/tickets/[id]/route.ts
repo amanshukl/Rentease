@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import Ticket from '@/models/Ticket';
+import { isValidObjectId } from '@/lib/validation';
 
 export async function GET(
   request: NextRequest,
@@ -22,7 +23,7 @@ export async function GET(
     const { id } = params;
 
     // Validate ObjectId format
-    if (!id.match(/^[0-9a-fA-F]{24}$/)) {
+    if (!isValidObjectId(id)) {
       return NextResponse.json(
         { error: 'Invalid ticket ID' },
         { status: 400 }
@@ -86,7 +87,7 @@ export async function PATCH(
     const { id } = params;
 
     // Validate ObjectId format
-    if (!id.match(/^[0-9a-fA-F]{24}$/)) {
+    if (!isValidObjectId(id)) {
       return NextResponse.json(
         { error: 'Invalid ticket ID' },
         { status: 400 }

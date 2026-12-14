@@ -254,7 +254,7 @@ export async function DELETE(
     const { id } = params;
 
     // Validate ObjectId format
-    if (!id.match(/^[0-9a-fA-F]{24}$/)) {
+    if (!isValidObjectId(id)) {
       return NextResponse.json(
         { error: 'Invalid product ID' },
         { status: 400 }

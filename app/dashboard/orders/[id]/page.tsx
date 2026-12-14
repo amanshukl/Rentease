@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -65,19 +65,7 @@ export default function OrderDetailPage() {
   const [extending, setExtending] = useState(false);
   const [extensionMonths, setExtensionMonths] = useState<number>(3);
 
-  useEffect(() => {
-    if (authStatus === 'unauthenticated') {
-      router.push('/auth/signin');
-    }
-  }, [authStatus, router]);
-
-  useEffect(() => {
-    if (session && params.id) {
-      fetchOrder();
-    }
-  }, [session, params.id]);
-
-  const fetchOrder = async () => {
+  const fetchOrder = useCallback(async () => {
     try {
       const res = await fetch(`/api/orders/${params.id}`);
       if (res.ok) {
@@ -92,7 +80,19 @@ export default function OrderDetailPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [params.id, router]);
+
+  useEffect(() => {
+    if (authStatus === 'unauthenticated') {
+      router.push('/auth/signin');
+    }
+  }, [authStatus, router]);
+
+  useEffect(() => {
+    if (session && params.id) {
+      fetchOrder();
+    }
+  }, [session, params.id, fetchOrder]);
 
   const handleExtendTenure = async () => {
     setExtending(true);

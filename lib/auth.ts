@@ -34,7 +34,7 @@ export const authOptions: NextAuthOptions = {
         );
 
         if (!user) {
-          throw new Error('No account found with this email');
+          throw new Error('Invalid email or password');
         }
 
         const isPasswordMatch = await bcrypt.compare(
@@ -43,7 +43,7 @@ export const authOptions: NextAuthOptions = {
         );
 
         if (!isPasswordMatch) {
-          throw new Error('Incorrect password');
+          throw new Error('Invalid email or password');
         }
 
         return {

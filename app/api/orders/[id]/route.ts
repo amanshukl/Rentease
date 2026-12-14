@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import Order from '@/models/Order';
 import Product from '@/models/Product';
+import { isValidObjectId } from '@/lib/validation';
 
 export async function GET(
   request: NextRequest,
@@ -23,7 +24,7 @@ export async function GET(
     const { id } = params;
 
     // Validate ObjectId format
-    if (!id.match(/^[0-9a-fA-F]{24}$/)) {
+    if (!isValidObjectId(id)) {
       return NextResponse.json(
         { error: 'Invalid order ID' },
         { status: 400 }
@@ -77,7 +78,7 @@ export async function PATCH(
     const { id } = params;
 
     // Validate ObjectId format
-    if (!id.match(/^[0-9a-fA-F]{24}$/)) {
+    if (!isValidObjectId(id)) {
       return NextResponse.json(
         { error: 'Invalid order ID' },
         { status: 400 }

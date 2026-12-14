@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -38,22 +38,14 @@ function AddProductContent() {
     totalStock: '',
     dimensions: '',
     features: '',
-    images: '',
     isActive: true,
   });
 
   // Image management state
   const [imageUrls, setImageUrls] = useState<string[]>(['']);
   const [previewIndex, setPreviewIndex] = useState(0);
-  const [localPreview, setLocalPreview] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (editId && session?.user.role === 'admin') {
-      fetchProduct();
-    }
-  }, [editId, session]);
-
-  const fetchProduct = async () => {
+  const fetchProduct = useCallback(async () => {
     try {
       const res = await fetch(`/api/admin/products/${editId}`);
       if (res.ok) {
@@ -72,7 +64,6 @@ function AddProductContent() {
           totalStock: p.totalStock !== undefined ? String(p.totalStock) : '',
           dimensions: p.dimensions || '',
           features: (p.features || []).join(', '),
-          images: (p.images || []).join(', '),
           isActive: p.isActive !== false,
         });
         if (p.images?.length) setImageUrls(p.images);
@@ -84,7 +75,13 @@ function AddProductContent() {
     } finally {
       setFetching(false);
     }
-  };
+  }, [editId]);
+
+  useEffect(() => {
+    if (editId && session?.user.role === 'admin') {
+      fetchProduct();
+    }
+  }, [editId, session, fetchProduct]);
 
   const handleLocalFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -100,10 +97,11 @@ function AddProductContent() {
     const reader = new FileReader();
     reader.onload = (ev) => {
       const dataUrl = ev.target?.result as string;
-      setLocalPreview(dataUrl);
+      const targetIndex = previewIndex < imageUrls.length ? previewIndex : 0;
       const updated = [...imageUrls];
-      updated[0] = dataUrl;
+      updated[targetIndex] = dataUrl;
       setImageUrls(updated);
+      setPreviewIndex(targetIndex);
     };
     reader.readAsDataURL(file);
   };
@@ -203,7 +201,7 @@ function AddProductContent() {
               {/* Live preview */}
               <div className="relative aspect-square rounded-xl overflow-hidden bg-gray-100 mb-3">
                 <Image
-                  src={localPreview || activePreview}
+                  src={activePreview}
                   alt="Product preview"
                   fill
                   className="object-cover"
@@ -221,7 +219,7 @@ function AddProductContent() {
                     <button
                       key={i}
                       type="button"
-                      onClick={() => { setPreviewIndex(i); setLocalPreview(null); }}
+                      onClick={() => { setPreviewIndex(i); }}
                       className={`relative w-14 h-14 rounded-lg overflow-hidden shrink-0 border-2 transition-all ${previewIndex === i ? 'border-primary-500' : 'border-transparent'}`}
                     >
                       <Image
