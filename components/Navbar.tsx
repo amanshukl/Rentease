@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
 import { useCart } from '@/context/CartContext';
-import { useCity, ServiceCity } from '@/context/CityContext';
+import { useLocation } from '@/context/LocationContext';
 import { formatCurrency } from '@/lib/utils';
 import {
   Sofa,
@@ -116,11 +116,10 @@ export default function Navbar() {
   const router = useRouter();
   const { data: session } = useSession();
   const { itemCount } = useCart();
-  const { selectedCity, setSelectedCity, cities } = useCity();
+  const { selectedCity, openModal } = useLocation();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [cityMenuOpen, setCityMenuOpen] = useState(false);
 
   // Live search state
   const [searchQuery, setSearchQuery] = useState('');
@@ -129,7 +128,6 @@ export default function Navbar() {
   const [searchOpen, setSearchOpen] = useState(false);
 
   const userMenuRef = useRef<HTMLDivElement>(null);
-  const cityMenuRef = useRef<HTMLDivElement>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
   // Close menus on outside click
@@ -139,9 +137,6 @@ export default function Navbar() {
       if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setUserMenuOpen(false);
       }
-      if (cityMenuRef.current && !cityMenuRef.current.contains(target)) {
-        setCityMenuOpen(false);
-      }
       if (searchContainerRef.current && !searchContainerRef.current.contains(target)) {
         setSearchOpen(false);
       }
@@ -150,7 +145,7 @@ export default function Navbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Debounced live search suggestions
+  // Debounced live search suggestions (city-scoped when a city is selected)
   useEffect(() => {
     const trimmed = searchQuery.trim();
     if (trimmed.length < 2) {
@@ -162,18 +157,20 @@ export default function Navbar() {
     const controller = new AbortController();
     setSearchLoading(true);
 
+    const cityParam = selectedCity ? `&city=${encodeURIComponent(selectedCity)}` : '';
+
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(
-          `/api/products?search=${encodeURIComponent(trimmed)}&limit=6`,
+          `/api/products?search=${encodeURIComponent(trimmed)}${cityParam}&limit=6`,
           { signal: controller.signal }
         );
         if (res.ok) {
           const data = await res.json();
           const list: SearchSuggestion[] = data.products || [];
-          // If $text search returns empty (partial word), try broad catalog filter
+          // If $text search returns empty (partial word), try broad city-scoped catalog filter
           if (list.length === 0) {
-            const fallbackRes = await fetch(`/api/products?limit=24`, {
+            const fallbackRes = await fetch(`/api/products?limit=24${cityParam}`, {
               signal: controller.signal,
             });
             if (fallbackRes.ok) {
@@ -204,18 +201,18 @@ export default function Navbar() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [searchQuery]);
+  }, [searchQuery, selectedCity]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = searchQuery.trim();
     setSearchOpen(false);
     setMobileOpen(false);
-    if (trimmed) {
-      router.push(`/products?search=${encodeURIComponent(trimmed)}`);
-    } else {
-      router.push('/products');
-    }
+    const params = new URLSearchParams();
+    if (trimmed) params.set('search', trimmed);
+    if (selectedCity) params.set('city', selectedCity);
+    const queryStr = params.toString();
+    router.push(queryStr ? `/products?${queryStr}` : '/products');
   };
 
   return (
@@ -234,55 +231,21 @@ export default function Navbar() {
                 </span>
               </Link>
 
-              {/* City Selector Dropdown */}
-              <div className="relative" ref={cityMenuRef}>
-                <button
-                  type="button"
-                  onClick={() => setCityMenuOpen((prev) => !prev)}
-                  aria-label="Select service city"
-                  aria-expanded={cityMenuOpen}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs sm:text-sm font-medium text-gray-700 bg-gray-50 hover:bg-primary-50 hover:text-primary-700 border border-gray-200 rounded-xl transition-colors"
-                >
-                  <MapPin className="w-3.5 h-3.5 text-primary-600 shrink-0" />
-                  <span className="max-w-[82px] sm:max-w-[110px] truncate">{selectedCity}</span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 text-gray-400 transition-transform ${
-                      cityMenuOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-
-                {cityMenuOpen && (
-                  <div className="absolute left-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1.5 z-50 animate-fade-in">
-                    <p className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-                      Select City
-                    </p>
-                    {cities.map((city: ServiceCity) => (
-                      <button
-                        key={city}
-                        type="button"
-                        onClick={() => {
-                          setSelectedCity(city);
-                          setCityMenuOpen(false);
-                        }}
-                        className={`flex items-center justify-between w-full px-3 py-2 text-sm text-left transition-colors ${
-                          selectedCity === city
-                            ? 'bg-primary-50 text-primary-700 font-semibold'
-                            : 'text-gray-700 hover:bg-gray-50'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          <MapPin className="w-3.5 h-3.5 text-primary-500" />
-                          {city}
-                        </span>
-                        {selectedCity === city && (
-                          <span className="w-2 h-2 rounded-full bg-primary-600" />
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+              {/* City Selector Pill (opens CitySelectorModal) */}
+              <button
+                type="button"
+                onClick={openModal}
+                aria-label="Select service city"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-gray-700 bg-gray-50 hover:bg-primary-50 hover:text-primary-700 border border-gray-200 rounded-full transition-colors"
+              >
+                <MapPin className="w-3.5 h-3.5 text-primary-600 shrink-0" />
+                <span className="max-w-[96px] sm:max-w-[128px] truncate">
+                  {selectedCity || 'Select City'}
+                </span>
+                <span className="text-[10px] text-gray-400 leading-none" aria-hidden="true">
+                  ▼
+                </span>
+              </button>
             </div>
 
             {/* Center: Live Search Bar (Desktop & Tablet) */}
@@ -300,7 +263,11 @@ export default function Navbar() {
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') setSearchOpen(false);
                   }}
-                  placeholder="Search for sofas, beds, washing machines..."
+                  placeholder={
+                    selectedCity
+                      ? `Search sofas, beds, appliances in ${selectedCity}...`
+                      : 'Search for sofas, beds, washing machines...'
+                  }
                   className="w-full pl-10 pr-9 py-2 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent placeholder-gray-400 transition-all"
                 />
                 {searchQuery && (
@@ -368,12 +335,15 @@ export default function Navbar() {
                         className="flex items-center justify-center gap-1.5 w-full py-2.5 text-xs font-semibold text-primary-600 bg-gray-50 hover:bg-primary-50 border-t border-gray-100 transition-colors"
                       >
                         View all results for &ldquo;{searchQuery.trim()}&rdquo;
+                        {selectedCity ? ` in ${selectedCity}` : ''}
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   ) : (
                     <div className="px-4 py-5 text-center">
-                      <p className="text-sm text-gray-500">No matching products found</p>
+                      <p className="text-sm text-gray-500">
+                        No matching products found{selectedCity ? ` in ${selectedCity}` : ''}
+                      </p>
                       <button
                         type="button"
                         onClick={handleSearchSubmit}

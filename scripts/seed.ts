@@ -43,6 +43,11 @@ const ProductSchema = new mongoose.Schema({
   availableStock: Number,
   totalStock: Number,
   city: String,
+  serviceableCities: {
+    type: [String],
+    default: ['Delhi', 'Noida', 'Ghaziabad', 'Bengaluru'],
+  },
+  isTrending: { type: Boolean, default: false },
   isActive: { type: Boolean, default: true },
 }, { timestamps: true });
 
@@ -364,7 +369,18 @@ async function seed() {
 
   const createdProducts = await Product.insertMany(
     products.map((p, index) => {
-      const cities = ['Bangalore', 'Mumbai', 'Delhi', 'Hyderabad', 'Pune', 'Chennai'];
+      const cities = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Pune', 'Chennai'];
+      const defaultServiceableCities = [
+        'Delhi',
+        'Noida',
+        'Ghaziabad',
+        'Gurugram',
+        'Bengaluru',
+        'Mumbai',
+        'Hyderabad',
+        'Pune',
+        'Chennai',
+      ];
       const imageMap: Record<string, string[]> = {
         'King Size Bed with Mattress': [
           'https://images.unsplash.com/photo-1540518614846-7eded433c457?w=800&q=80',
@@ -429,6 +445,8 @@ async function seed() {
         images: imageMap[p.name] || ['https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&q=80'],
         availableStock: p.totalStock,
         city: cities[index % cities.length],
+        serviceableCities: defaultServiceableCities,
+        isTrending: index < 8,
       };
     })
   );

@@ -16,6 +16,8 @@ export interface IProduct extends Document {
   availableStock: number;
   totalStock: number;
   city: string;
+  serviceableCities: string[];
+  isTrending: boolean;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -83,7 +85,15 @@ const ProductSchema = new Schema<IProduct>(
       default: 0,
     },
     totalStock: { type: Number, required: true, min: 0, default: 0 },
-    city: { type: String, required: true, default: 'Bangalore' },
+    city: { type: String, required: true, default: 'Bengaluru' },
+    serviceableCities: {
+      type: [String],
+      default: ['Delhi', 'Noida', 'Ghaziabad', 'Bengaluru'],
+    },
+    isTrending: {
+      type: Boolean,
+      default: false,
+    },
     isActive: {
       type: Boolean,
       default: true,
@@ -96,6 +106,8 @@ const ProductSchema = new Schema<IProduct>(
 
 ProductSchema.index({ category: 1, subcategory: 1 });
 ProductSchema.index({ city: 1 });
+ProductSchema.index({ serviceableCities: 1 });
+ProductSchema.index({ isTrending: 1 });
 ProductSchema.index({ name: 'text', description: 'text' });
 
 const Product: Model<IProduct> =

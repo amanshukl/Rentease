@@ -41,31 +41,55 @@ export async function GET(request: NextRequest) {
       await dbConnect();
 
       const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const filter: Record<string, unknown> = { isActive: true };
-      if (validCategory) filter.category = validCategory;
+      const filterConditions: Record<string, unknown>[] = [{ isActive: true }];
+      if (validCategory) filterConditions.push({ category: validCategory });
       if (subcategory) {
         const sub = escapeRegex(subcategory.replace(/-/g, ' ').trim().slice(0, 60));
-        filter.subcategory = { $regex: new RegExp(`^${sub}$`, 'i') };
+        filterConditions.push({ subcategory: { $regex: new RegExp(`^${sub}$`, 'i') } });
       }
-      if (validCondition) filter.condition = validCondition;
+      if (validCondition) filterConditions.push({ condition: validCondition });
       if (search) {
         const searchRegex = new RegExp(escapeRegex(search), 'i');
-        filter.$or = [
-          { name: searchRegex },
-          { description: searchRegex },
-          { brand: searchRegex },
-          { subcategory: searchRegex },
-        ];
+        filterConditions.push({
+          $or: [
+            { name: searchRegex },
+            { description: searchRegex },
+            { brand: searchRegex },
+            { subcategory: searchRegex },
+          ],
+        });
       }
-      if (city) filter.city = { $regex: new RegExp(`^${escapeRegex(city.trim().slice(0, 60))}$`, 'i') };
+      if (city) {
+        const trimmedCity = city.trim().slice(0, 60);
+        const lowerCity = trimmedCity.toLowerCase();
+        const cityRegexes =
+          lowerCity === 'bengaluru' || lowerCity === 'bangalore'
+            ? [/^Bengaluru$/i, /^Bangalore$/i]
+            : [new RegExp(`^${escapeRegex(trimmedCity)}$`, 'i')];
+        const isDefaultCity = ['delhi', 'noida', 'ghaziabad', 'bengaluru', 'bangalore'].includes(
+          lowerCity
+        );
+
+        filterConditions.push({
+          $or: [
+            { serviceableCities: { $in: cityRegexes } },
+            ...(isDefaultCity
+              ? [{ serviceableCities: { $exists: false } }, { serviceableCities: { $size: 0 } }]
+              : []),
+          ],
+        });
+      }
       if (minPriceVal !== null || maxPriceVal !== null) {
         const priceFilter: Record<string, number> = {};
         if (minPriceVal !== null) priceFilter.$gte = minPriceVal;
         if (maxPriceVal !== null) priceFilter.$lte = maxPriceVal;
-        filter.monthlyRent = priceFilter;
+        filterConditions.push({ monthlyRent: priceFilter });
       }
 
-      let sortOption: { [key: string]: 1 | -1 } = { createdAt: -1 };
+      const filter =
+        filterConditions.length === 1 ? filterConditions[0] : { $and: filterConditions };
+
+      let sortOption: { [key: string]: 1 | -1 } = { isTrending: -1, createdAt: -1 };
       switch (sort) {
         case 'price-asc':
         case 'price_asc':
@@ -106,12 +130,22 @@ export async function GET(request: NextRequest) {
           (p) =>
             p.name.toLowerCase().includes(q) ||
             p.description.toLowerCase().includes(q) ||
-            (p.brand && p.brand.toLowerCase().includes(q))
+            (p.brand && p.brand.toLowerCase().includes(q)) ||
+            p.subcategory.toLowerCase().includes(q)
         );
       }
       if (minPriceVal !== null) results = results.filter((p) => p.monthlyRent >= minPriceVal);
       if (maxPriceVal !== null) results = results.filter((p) => p.monthlyRent <= maxPriceVal);
-      if (city) results = results.filter((p) => p.city.toLowerCase() === city.trim().toLowerCase());
+      if (city) {
+        const lowerCity = city.trim().toLowerCase();
+        const cityAliases =
+          lowerCity === 'bengaluru' || lowerCity === 'bangalore'
+            ? ['bengaluru', 'bangalore']
+            : [lowerCity];
+        results = results.filter((p) =>
+          p.serviceableCities.some((c) => cityAliases.includes(c.toLowerCase()))
+        );
+      }
 
       switch (sort) {
         case 'price-asc':

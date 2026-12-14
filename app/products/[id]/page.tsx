@@ -20,7 +20,6 @@ import {
 import { useCart } from '@/context/CartContext';
 import { formatCurrency, calculateRentalPrice, cn, getStatusColor } from '@/lib/utils';
 import ProductCard from '@/components/ProductCard';
-import toast from 'react-hot-toast';
 
 interface Product {
   _id: string;
@@ -143,7 +142,6 @@ export default function ProductDetailPage() {
       tenure: selectedTenure,
       quantity,
     });
-    toast.success(`${product.name} added to cart!`);
     setTimeout(() => setAddingToCart(false), 500);
   };
 

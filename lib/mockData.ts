@@ -18,10 +18,27 @@ export interface MockProduct {
   availableStock: number;
   totalStock: number;
   city: string;
+  serviceableCities: string[];
+  isTrending: boolean;
   isActive: boolean;
 }
 
-export const MOCK_PRODUCTS: MockProduct[] = [
+const DEFAULT_SERVICEABLE_CITIES = [
+  'Delhi',
+  'Noida',
+  'Ghaziabad',
+  'Gurugram',
+  'Bengaluru',
+  'Mumbai',
+  'Hyderabad',
+  'Pune',
+  'Chennai',
+];
+
+const RAW_MOCK_PRODUCTS: Array<Omit<MockProduct, 'serviceableCities' | 'isTrending'> & {
+  serviceableCities?: string[];
+  isTrending?: boolean;
+}> = [
   // ── Furniture ──────────────────────────────────────────────────────────────
   {
     _id: 'mock-bed-01',
@@ -388,6 +405,12 @@ export const MOCK_PRODUCTS: MockProduct[] = [
     isActive: true,
   },
 ];
+
+export const MOCK_PRODUCTS: MockProduct[] = RAW_MOCK_PRODUCTS.map((product, index) => ({
+  ...product,
+  serviceableCities: product.serviceableCities ?? DEFAULT_SERVICEABLE_CITIES,
+  isTrending: product.isTrending ?? index < 8,
+}));
 
 // Analytics fallback data
 export const MOCK_ANALYTICS = {

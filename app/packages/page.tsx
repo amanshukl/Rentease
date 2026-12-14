@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCart } from '@/context/CartContext';
-import { useCity } from '@/context/CityContext';
+import { useLocation } from '@/context/LocationContext';
 import { calculateRentalPrice, formatCurrency } from '@/lib/utils';
 import { ProductCardProduct } from '@/components/ProductCard';
 
@@ -75,7 +75,8 @@ const PACKAGES: RoomPackage[] = [
 
 export default function PackagesPage() {
   const { addItem } = useCart();
-  const { selectedCity } = useCity();
+  const { selectedCity } = useLocation();
+  const activeCity = selectedCity || 'Bengaluru';
   const [catalog, setCatalog] = useState<ProductCardProduct[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -105,7 +106,9 @@ export default function PackagesPage() {
           p.subcategory.toLowerCase() === sub.toLowerCase()
       );
       const cityMatch = candidates.find(
-        (p) => p.city?.toLowerCase() === selectedCity.toLowerCase()
+        (p) =>
+          p.serviceableCities?.some((c) => c.toLowerCase() === activeCity.toLowerCase()) ||
+          p.city?.toLowerCase() === activeCity.toLowerCase()
       );
       const chosen = cityMatch || candidates[0];
       if (chosen) matched.push(chosen);
@@ -131,7 +134,6 @@ export default function PackagesPage() {
         quantity: 1,
       });
     }
-    toast.success(`${pkg.name} (${items.length} items) added to cart!`);
   };
 
   return (
@@ -148,7 +150,7 @@ export default function PackagesPage() {
           <p className="text-gray-600 mt-3 flex items-center justify-center gap-1.5 text-sm sm:text-base">
             <MapPin className="w-4 h-4 text-primary-600" />
             Showing bundle availability &amp; fast 48-hour delivery for{' '}
-            <strong className="text-gray-900">{selectedCity}</strong>
+            <strong className="text-gray-900">{activeCity}</strong>
           </p>
         </div>
 
@@ -235,7 +237,7 @@ export default function PackagesPage() {
                         Add Bundle to Cart
                       </button>
                       <Link
-                        href={`/products?city=${encodeURIComponent(selectedCity)}`}
+                        href={`/products?city=${encodeURIComponent(activeCity)}`}
                         className="btn-secondary !px-4 text-sm"
                         aria-label={`Browse items for ${pkg.name}`}
                       >

@@ -13,7 +13,17 @@ const subcategories: Record<string, string[]> = {
   appliance: ['Refrigerator', 'Washing Machine', 'TV', 'AC', 'Microwave', 'Water Purifier', 'Geyser'],
 };
 
-const SERVICE_CITIES = ['Bangalore', 'Mumbai', 'Delhi', 'Hyderabad', 'Pune', 'Chennai'];
+const SERVICE_CITIES = [
+  'Delhi',
+  'Noida',
+  'Ghaziabad',
+  'Gurugram',
+  'Bengaluru',
+  'Mumbai',
+  'Hyderabad',
+  'Pune',
+  'Chennai',
+];
 
 const FALLBACK_IMG = '/images/placeholder.svg';
 
@@ -34,7 +44,7 @@ function AddProductContent() {
     securityDeposit: '',
     brand: '',
     condition: 'new',
-    city: 'Bangalore',
+    city: 'Bengaluru',
     totalStock: '',
     dimensions: '',
     features: '',
@@ -60,7 +70,7 @@ function AddProductContent() {
           securityDeposit: p.securityDeposit !== undefined ? String(p.securityDeposit) : '',
           brand: p.brand || '',
           condition: p.condition || 'new',
-          city: p.city || 'Bangalore',
+          city: p.city || 'Bengaluru',
           totalStock: p.totalStock !== undefined ? String(p.totalStock) : '',
           dimensions: p.dimensions || '',
           features: (p.features || []).join(', '),

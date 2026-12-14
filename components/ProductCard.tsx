@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Truck, Plus, Check } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { Truck, Plus, Check, Eye } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { formatCurrency, calculateRentalPrice, cn } from '@/lib/utils';
+import ProductQuickViewModal from '@/components/ProductQuickViewModal';
 
 const FALLBACK_IMG = '/images/placeholder.svg';
 
@@ -14,13 +14,18 @@ export interface ProductCardProduct {
   _id: string;
   name: string;
   slug: string;
+  description?: string;
   category: string;
   subcategory: string;
   monthlyRent: number;
   securityDeposit: number;
   images: string[];
+  features?: string[];
+  dimensions?: string;
   brand?: string;
   city?: string;
+  serviceableCities?: string[];
+  isTrending?: boolean;
   deliveryTime?: string;
   condition: 'new' | 'like-new' | 'good';
   availableStock: number;
@@ -46,6 +51,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   const { addItem } = useCart();
   const [imgSrc, setImgSrc] = useState(product.images?.[0] || FALLBACK_IMG);
   const [added, setAdded] = useState(false);
+  const [quickViewOpen, setQuickViewOpen] = useState(false);
 
   const twelveMonthPrice = calculateRentalPrice(product.monthlyRent, 12);
   const hasDiscount = twelveMonthPrice < product.monthlyRent;
@@ -63,7 +69,6 @@ export default function ProductCard({ product }: ProductCardProps) {
       tenure: 12,
       quantity: 1,
     });
-    toast.success(`${product.name} added to cart!`);
     setAdded(true);
     setTimeout(() => setAdded(false), 1200);
   };
@@ -189,15 +194,23 @@ export default function ProductCard({ product }: ProductCardProps) {
                 </>
               )}
             </button>
-            <Link
-              href={`/products/${product._id}`}
-              className="px-3 py-2 rounded-xl text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
+            <button
+              type="button"
+              onClick={() => setQuickViewOpen(true)}
+              className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
             >
-              Details
-            </Link>
+              <Eye className="w-3.5 h-3.5" />
+              Quick View
+            </button>
           </div>
         </div>
       </div>
+
+      <ProductQuickViewModal
+        product={product}
+        isOpen={quickViewOpen}
+        onClose={() => setQuickViewOpen(false)}
+      />
     </div>
   );
 }

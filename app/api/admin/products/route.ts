@@ -87,6 +87,8 @@ export async function POST(request: NextRequest) {
       brand,
       condition,
       city,
+      serviceableCities,
+      isTrending,
       dimensions,
       features,
       images,
@@ -162,6 +164,15 @@ export async function POST(request: NextRequest) {
       slug = `${baseSlug}-${Date.now()}`;
     }
 
+    const safeCity = typeof city === 'string' && city.trim() ? city.trim() : 'Bengaluru';
+    const baseCities = ['Delhi', 'Noida', 'Ghaziabad', 'Bengaluru'];
+    const safeServiceableCities = Array.isArray(serviceableCities)
+      ? serviceableCities
+          .filter((c): c is string => typeof c === 'string')
+          .map((c) => c.trim())
+          .filter(Boolean)
+      : Array.from(new Set([...baseCities, safeCity]));
+
     const product = await Product.create({
       name: name.trim(),
       slug,
@@ -174,7 +185,9 @@ export async function POST(request: NextRequest) {
       availableStock: parsedStock,
       brand: typeof brand === 'string' && brand.trim() ? brand.trim() : undefined,
       condition: safeCondition,
-      city: typeof city === 'string' && city.trim() ? city.trim() : 'Bangalore',
+      city: safeCity,
+      serviceableCities: safeServiceableCities.length ? safeServiceableCities : baseCities,
+      isTrending: typeof isTrending === 'boolean' ? isTrending : false,
       dimensions: typeof dimensions === 'string' && dimensions.trim() ? dimensions.trim() : undefined,
       features: safeFeatures,
       images: safeImages,

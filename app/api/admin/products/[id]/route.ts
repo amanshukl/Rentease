@@ -172,6 +172,24 @@ export async function PATCH(
       updates.city = body.city.trim();
     }
 
+    if (body.serviceableCities !== undefined) {
+      if (!Array.isArray(body.serviceableCities)) {
+        return NextResponse.json({ error: 'serviceableCities must be an array' }, { status: 400 });
+      }
+      const cleanedCities = body.serviceableCities
+        .filter((c: unknown): c is string => typeof c === 'string')
+        .map((c: string) => c.trim())
+        .filter(Boolean);
+      if (cleanedCities.length === 0) {
+        return NextResponse.json({ error: 'At least one serviceable city is required' }, { status: 400 });
+      }
+      updates.serviceableCities = Array.from(new Set(cleanedCities));
+    }
+
+    if (typeof body.isTrending === 'boolean') {
+      updates.isTrending = body.isTrending;
+    }
+
     if (body.dimensions !== undefined) {
       updates.dimensions = typeof body.dimensions === 'string' && body.dimensions.trim() ? body.dimensions.trim() : undefined;
     }

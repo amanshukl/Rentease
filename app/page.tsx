@@ -57,7 +57,10 @@ const STATS = [
 async function getFeaturedProducts(): Promise<ProductCardProduct[]> {
   try {
     await dbConnect();
-    const products = await Product.find({ isActive: true }).limit(24).lean();
+    const products = await Product.find({ isActive: true })
+      .sort({ isTrending: -1, createdAt: -1 })
+      .limit(24)
+      .lean();
     if (products.length) return JSON.parse(JSON.stringify(products));
   } catch {
     // Fall through to mock fallback when DB is offline

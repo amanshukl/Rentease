@@ -36,9 +36,12 @@ const CONDITIONS = [
 
 const CITIES = [
   { label: 'All Cities', value: '' },
-  { label: 'Bangalore', value: 'Bangalore' },
-  { label: 'Mumbai', value: 'Mumbai' },
   { label: 'Delhi', value: 'Delhi' },
+  { label: 'Noida', value: 'Noida' },
+  { label: 'Ghaziabad', value: 'Ghaziabad' },
+  { label: 'Gurugram', value: 'Gurugram' },
+  { label: 'Bengaluru', value: 'Bengaluru' },
+  { label: 'Mumbai', value: 'Mumbai' },
   { label: 'Hyderabad', value: 'Hyderabad' },
   { label: 'Pune', value: 'Pune' },
   { label: 'Chennai', value: 'Chennai' },

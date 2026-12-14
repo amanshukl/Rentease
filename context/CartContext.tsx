@@ -1,8 +1,19 @@
 'use client';
 
-import React, { createContext, useContext, useReducer, useEffect } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useReducer,
+  useEffect,
+  useState,
+  useCallback,
+} from 'react';
 import { CartItem, CartState } from '@/types';
 import { calculateRentalPrice } from '@/lib/utils';
+
+export interface LastAddedCartItem extends CartItem {
+  addedAt: number;
+}
 
 type CartAction =
   | { type: 'ADD_ITEM'; payload: CartItem }
@@ -14,11 +25,14 @@ type CartAction =
 
 interface CartContextType extends CartState {
   addItem: (item: CartItem) => void;
+  addToCart: (item: CartItem) => void;
   removeItem: (productId: string) => void;
   updateTenure: (productId: string, tenure: number) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
   itemCount: number;
+  lastAddedItem: LastAddedCartItem | null;
+  clearLastAddedItem: () => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -41,6 +55,7 @@ function cartReducer(state: CartState, action: CartAction): CartState {
 
   switch (action.type) {
     case 'ADD_ITEM': {
+      const addedQty = Math.max(1, action.payload.quantity || 1);
       const existingIndex = state.items.findIndex(
         (item) => item.productId === action.payload.productId
       );
@@ -48,10 +63,11 @@ function cartReducer(state: CartState, action: CartAction): CartState {
         newItems = [...state.items];
         newItems[existingIndex] = {
           ...newItems[existingIndex],
-          quantity: newItems[existingIndex].quantity + 1,
+          tenure: action.payload.tenure,
+          quantity: newItems[existingIndex].quantity + addedQty,
         };
       } else {
-        newItems = [...state.items, action.payload];
+        newItems = [...state.items, { ...action.payload, quantity: addedQty }];
       }
       return { items: newItems, ...calculateTotals(newItems) };
     }
@@ -97,6 +113,7 @@ const initialState: CartState = {
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(cartReducer, initialState);
+  const [lastAddedItem, setLastAddedItem] = useState<LastAddedCartItem | null>(null);
 
   // Load cart from localStorage on mount
   useEffect(() => {
@@ -135,8 +152,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [state.items]);
 
-  const addItem = (item: CartItem) =>
+  const addItem = useCallback((item: CartItem) => {
     dispatch({ type: 'ADD_ITEM', payload: item });
+    setLastAddedItem({
+      ...item,
+      quantity: Math.max(1, item.quantity || 1),
+      addedAt: Date.now(),
+    });
+  }, []);
+
+  const clearLastAddedItem = useCallback(() => {
+    setLastAddedItem(null);
+  }, []);
 
   const removeItem = (productId: string) =>
     dispatch({ type: 'REMOVE_ITEM', payload: productId });
@@ -147,7 +174,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const updateQuantity = (productId: string, quantity: number) =>
     dispatch({ type: 'UPDATE_QUANTITY', payload: { productId, quantity } });
 
-  const clearCart = () => dispatch({ type: 'CLEAR_CART' });
+  const clearCart = () => {
+    dispatch({ type: 'CLEAR_CART' });
+    setLastAddedItem(null);
+  };
 
   const itemCount = state.items.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -156,11 +186,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       value={{
         ...state,
         addItem,
+        addToCart: addItem,
         removeItem,
         updateTenure,
         updateQuantity,
         clearCart,
         itemCount,
+        lastAddedItem,
+        clearLastAddedItem,
       }}
     >
       {children}

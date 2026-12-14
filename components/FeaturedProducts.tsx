@@ -4,24 +4,38 @@ import { useMemo, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, MapPin } from 'lucide-react';
 import ProductCard, { ProductCardProduct } from '@/components/ProductCard';
-import { useCity } from '@/context/CityContext';
+import { useLocation } from '@/context/LocationContext';
 
 interface FeaturedProductsProps {
   initialProducts: ProductCardProduct[];
 }
 
+function matchesProductCity(product: ProductCardProduct, cityName: string): boolean {
+  const target = cityName.toLowerCase();
+  const aliases = target === 'bengaluru' || target === 'bangalore' ? ['bengaluru', 'bangalore'] : [target];
+  if (product.serviceableCities?.some((c) => aliases.includes(c.toLowerCase()))) {
+    return true;
+  }
+  return Boolean(product.city && aliases.includes(product.city.toLowerCase()));
+}
+
 export default function FeaturedProducts({ initialProducts }: FeaturedProductsProps) {
-  const { selectedCity } = useCity();
+  const { selectedCity } = useLocation();
   const [cityProducts, setCityProducts] = useState<ProductCardProduct[] | null>(null);
 
   useEffect(() => {
+    if (!selectedCity) {
+      setCityProducts(null);
+      return;
+    }
+
     let active = true;
     const controller = new AbortController();
 
     async function loadCityProducts() {
       try {
         const res = await fetch(
-          `/api/products?city=${encodeURIComponent(selectedCity)}&limit=8`,
+          `/api/products?city=${encodeURIComponent(selectedCity as string)}&limit=8`,
           { signal: controller.signal }
         );
         if (res.ok && active) {
@@ -41,10 +55,18 @@ export default function FeaturedProducts({ initialProducts }: FeaturedProductsPr
   }, [selectedCity]);
 
   const { displayedProducts, isFallbackApplied } = useMemo(() => {
-    const normalizedCity = selectedCity.toLowerCase();
-    const localMatches = initialProducts.filter(
-      (p) => p.city && p.city.toLowerCase() === normalizedCity
+    const trendingSorted = [...initialProducts].sort(
+      (a, b) => Number(Boolean(b.isTrending)) - Number(Boolean(a.isTrending))
     );
+
+    if (!selectedCity) {
+      return {
+        displayedProducts: trendingSorted.slice(0, 8),
+        isFallbackApplied: false,
+      };
+    }
+
+    const localMatches = trendingSorted.filter((p) => matchesProductCity(p, selectedCity));
 
     const matched =
       cityProducts && cityProducts.length >= 4
@@ -62,14 +84,17 @@ export default function FeaturedProducts({ initialProducts }: FeaturedProductsPr
       };
     }
 
-    // Fewer than 4 items matched in selectedCity: prioritize city matches, then fill from all products
     const matchedIds = new Set(matched.map((p) => p._id));
-    const remaining = initialProducts.filter((p) => !matchedIds.has(p._id));
+    const remaining = trendingSorted.filter((p) => !matchedIds.has(p._id));
     return {
       displayedProducts: [...matched, ...remaining].slice(0, 8),
       isFallbackApplied: true,
     };
   }, [cityProducts, initialProducts, selectedCity]);
+
+  const viewAllHref = selectedCity
+    ? `/products?city=${encodeURIComponent(selectedCity)}`
+    : '/products';
 
   return (
     <section className="bg-gray-50 py-16 md:py-20">
@@ -80,15 +105,19 @@ export default function FeaturedProducts({ initialProducts }: FeaturedProductsPr
               <MapPin className="w-3.5 h-3.5" />
               Localized Catalog
             </div>
-            <h2 className="section-title">Trending in {selectedCity}</h2>
+            <h2 className="section-title">
+              {selectedCity ? `Trending in ${selectedCity}` : 'Trending Across India'}
+            </h2>
             <p className="section-subtitle">
-              {isFallbackApplied
+              {!selectedCity
+                ? 'Handpicked furniture & appliances ready for fast doorstep delivery'
+                : isFallbackApplied
                 ? `Top rentals in ${selectedCity} & popular nationwide picks`
                 : `Handpicked furniture & appliances ready for fast delivery in ${selectedCity}`}
             </p>
           </div>
           <Link
-            href={`/products?city=${encodeURIComponent(selectedCity)}`}
+            href={viewAllHref}
             className="hidden sm:inline-flex items-center gap-2 text-primary-600 font-semibold hover:text-primary-700 transition-colors shrink-0"
           >
             View All <ArrowRight className="w-4 h-4" />
@@ -102,11 +131,9 @@ export default function FeaturedProducts({ initialProducts }: FeaturedProductsPr
         </div>
 
         <div className="mt-8 text-center sm:hidden">
-          <Link
-            href={`/products?city=${encodeURIComponent(selectedCity)}`}
-            className="btn-secondary"
-          >
-            View All in {selectedCity} <ArrowRight className="w-4 h-4 ml-2" />
+          <Link href={viewAllHref} className="btn-secondary">
+            {selectedCity ? `View All in ${selectedCity}` : 'View All Products'}{' '}
+            <ArrowRight className="w-4 h-4 ml-2" />
           </Link>
         </div>
       </div>

@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 import AuthProvider from '@/context/AuthProvider';
 import { CartProvider } from '@/context/CartContext';
-import { CityProvider } from '@/context/CityContext';
+import { LocationProvider } from '@/context/LocationContext';
+import CitySelectorModal from '@/components/CitySelectorModal';
+import AddedToCartPopup from '@/components/AddedToCartPopup';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { Toaster } from 'react-hot-toast';
@@ -23,11 +25,13 @@ export default function RootLayout({
     <html lang="en">
       <body className="min-h-screen flex flex-col">
         <AuthProvider>
-          <CityProvider>
+          <LocationProvider>
             <CartProvider>
               <Navbar />
               <main className="flex-1">{children}</main>
               <Footer />
+              <CitySelectorModal />
+              <AddedToCartPopup />
               <Toaster
                 position="bottom-right"
                 toastOptions={{
@@ -41,7 +45,7 @@ export default function RootLayout({
                 }}
               />
             </CartProvider>
-          </CityProvider>
+          </LocationProvider>
         </AuthProvider>
       </body>
     </html>
